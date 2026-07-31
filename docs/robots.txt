@@ -1,0 +1,5 @@
+# robots.txt fuer Fairway54
+User-agent: *
+Allow: /
+
+Sitemap: https://www.fairway54.de/sitemap.xml

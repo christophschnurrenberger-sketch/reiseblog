@@ -1,0 +1,90 @@
+'use strict';
+
+/**
+ * Zentrale Konfiguration der Website.
+ *
+ * Hier stehen alle Werte, die beim Livegang angepasst werden muessen.
+ * Alles, was mit "DEIN_" oder "BITTE_" beginnt, ist ein Platzhalter.
+ */
+
+const site = {
+  name: 'Fairway54',
+  claim: 'Golf lernen von HCP 54 bis 36',
+  // Ohne abschliessenden Slash. Wird fuer canonical, Open Graph und sitemap.xml genutzt.
+  origin: 'https://www.fairway54.de',
+  locale: 'de_DE',
+  lang: 'de',
+  themeColor: '#14432A',
+  defaultDescription:
+    'Fairway54 ist der Einstiegs-Guide für neue Golferinnen und Golfer mit Handicap 54 bis 36: Platzreife, Ausrüstung, Technik, Regeln und ein Trainingsplan, der wirklich funktioniert.',
+  // Erscheint im Impressum und in strukturierten Daten.
+  publisher: 'BITTE_BETREIBERNAME_EINTRAGEN',
+  contactEmail: 'BITTE_E_MAIL_EINTRAGEN',
+};
+
+/**
+ * Newsletter-Anbindung.
+ *
+ * Die Seite ist rein statisch. Der Formular-Endpunkt muss auf einen
+ * Double-Opt-in-faehigen Dienst zeigen (CleverReach, Brevo, MailerLite,
+ * Rapidmail ...). Solange hier der Platzhalter steht, zeigt das Formular
+ * einen Hinweis statt zu senden.
+ */
+const newsletter = {
+  action: 'BITTE_NEWSLETTER_ENDPUNKT_EINTRAGEN',
+  // Feldnamen des jeweiligen Anbieters
+  emailField: 'email',
+  nameField: 'first_name',
+  leadMagnet: 'Die 54-auf-36-Checkliste als PDF',
+};
+
+/**
+ * Affiliate-Konfiguration.
+ *
+ * Es werden bewusst keine Deeplinks auf einzelne Artikelnummern gesetzt:
+ * Artikelnummern und Preise veralten, Kategorielinks nicht. Trage hier deine
+ * echten Partner-IDs bzw. Netzwerk-Deeplinks ein.
+ *
+ * `template` enthaelt {{url}} (die Ziel-URL, URL-kodiert) und wird vom
+ * Link-Builder in src/components.js ausgewertet. Wer direkt mit Partner-Tags
+ * arbeitet, nutzt stattdessen `suffix`.
+ */
+const affiliates = {
+  // Globaler Schalter: solange false, werden alle Partnerlinks als normale
+  // Links ohne Tracking ausgegeben (nuetzlich vor der Programm-Freischaltung).
+  enabled: true,
+
+  partners: {
+    amazon: {
+      label: 'Amazon',
+      // Amazon PartnerNet: eigenes Tag eintragen, z. B. 'fairway54-21'
+      tag: 'DEIN-AMAZON-TAG-21',
+      base: 'https://www.amazon.de/s',
+      suffix: '?tag=DEIN-AMAZON-TAG-21',
+    },
+    golfhouse: {
+      label: 'Golf House',
+      // z. B. Awin-Deeplink: https://www.awin1.com/cread.php?awinmid=11593&awinaffid=DEINE_ID&ued={{url}}
+      template: 'BITTE_DEEPLINK_TEMPLATE_EINTRAGEN',
+      base: 'https://www.golfhouse.de',
+    },
+    all4golf: {
+      label: 'all4golf',
+      template: 'BITTE_DEEPLINK_TEMPLATE_EINTRAGEN',
+      base: 'https://www.all4golf.de',
+    },
+    golfshop: {
+      label: 'Golfshop.de',
+      template: 'BITTE_DEEPLINK_TEMPLATE_EINTRAGEN',
+      base: 'https://www.golfshop.de',
+    },
+  },
+
+  // Pflichtangaben nach dem UWG bzw. der Preisangabenverordnung.
+  disclosureShort:
+    'Anzeige: Die mit * markierten Links sind Partnerlinks. Kaufst du darüber, erhalten wir eine Provision. Für dich ändert sich der Preis nicht.',
+  disclosureLong:
+    'Alle mit einem Sternchen (*) gekennzeichneten Links sind Provisions- bzw. Partnerlinks. Wenn du über einen solchen Link etwas kaufst, erhält Fairway54 eine Vergütung vom jeweiligen Händler. Der Preis für dich bleibt exakt gleich. Preise und Verfügbarkeiten können sich jederzeit ändern – maßgeblich ist immer die Anzeige im Shop zum Zeitpunkt des Kaufs.',
+};
+
+module.exports = { site, newsletter, affiliates };
