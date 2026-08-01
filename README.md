@@ -5,15 +5,16 @@ Aufgebaut wie ein Ratgeber-Portal: fünf Rubriken mit Dropdown-Navigation, ausf�
 Artikel, Newsletter-Anbindung, zwei interaktive Rechner und Affiliate-Integration.
 
 **Kein Framework, keine npm-Abhängigkeiten, keine CDN-Aufrufe.** Ein Node-Skript rendert
-alle Seiten nach `docs/` – direkt über GitHub Pages ausrollbar.
+alle Seiten nach `dist/`. Dieser Ordner wird per FTP auf einen ganz normalen Webspace
+geladen – es wird kein Node, kein PHP und keine Datenbank auf dem Server benötigt.
 
 ---
 
 ## Schnellstart
 
 ```bash
-node build.js          # baut alles nach docs/
-python3 -m http.server 8080 --directory docs   # lokal ansehen
+node build.js                                # baut alles nach dist/
+python3 -m http.server 8080 --directory dist # lokal unter localhost:8080 ansehen
 ```
 
 ---
@@ -23,7 +24,7 @@ python3 -m http.server 8080 --directory docs   # lokal ansehen
 ```
 build.js                 Generator (führt alles zusammen, prüft Links)
 src/
-  config.js              ⚙️  Domain, Newsletter-Endpunkt, Affiliate-IDs
+  config.js              ⚙️  Domain, Basispfad, Newsletter-Endpunkt, Affiliate-IDs
   nav.js                 🧭  Navigationsbaum – Quelle für Menü, Footer, Sitemap
   layout.js              HTML-Gerüst: Header mit Mega-Dropdowns, Footer, SEO-Meta
   components.js          Bausteine: Karten, Tabellen, Callouts, Empfehlungsboxen, FAQ …
@@ -34,7 +35,8 @@ src/
     _section-index.js    Rubrik-Übersichten (automatisch aus nav.js)
     index.js             Startseite
     einstieg/ …          je eine Datei pro Artikel
-docs/                    ✅ Build-Ergebnis (wird committet, von Pages ausgeliefert)
+    404.js               Fehlerseite
+dist/                    📦 Build-Ergebnis – dieser Inhalt kommt auf den Webspace
 ```
 
 Der Generator prüft bei jedem Lauf, dass **jeder interne Link ein Ziel hat**. Bricht der
@@ -50,13 +52,32 @@ Alle Platzhalter beginnen mit `BITTE_` oder `DEIN_` und lassen sich so finden:
 grep -rn "BITTE_\|DEIN-\|DEIN_" src/
 ```
 
-### 1. Domain (`src/config.js`)
+### 1. Domain und Basispfad (`src/config.js`)
 
 ```js
-origin: 'https://www.fairway54.de',   // ohne Slash am Ende
+const site = {
+  origin: 'https://www.deine-domain.de',   // ohne Slash am Ende
+};
+
+const deploy = {
+  outDir: 'dist',      // Zielordner des Builds
+  basePath: '',        // siehe unten
+  writeHtaccess: true, // .htaccess für Apache miterzeugen
+};
 ```
 
-Wird für Canonical-Tags, Open Graph, `sitemap.xml` und `robots.txt` verwendet.
+`origin` wird für Canonical-Tags, Open Graph, `sitemap.xml` und `robots.txt` verwendet.
+
+**`basePath` ist der wichtigste Schalter beim Hochladen:**
+
+| Die Seite soll erreichbar sein unter | `basePath` |
+|---|---|
+| `www.deine-domain.de` (Normalfall) | `''` |
+| `www.deine-domain.de/golf` | `'/golf'` |
+
+Der Build setzt den Pfad automatisch vor jeden internen Link, jedes Stylesheet und jedes
+Skript. Wird er falsch gesetzt, lädt das Design nicht – dann ist fast immer dieser Wert
+die Ursache.
 
 ### 2. Newsletter (`src/config.js`)
 
@@ -102,14 +123,70 @@ und **anwaltlich geprüft** werden. Die CSS-Klasse `.ph` markiert auszufüllende
 
 ---
 
-## Veröffentlichen über GitHub Pages
+## Auf den Webspace hochladen
 
-1. `node build.js`
-2. Commit inklusive `docs/`
-3. Repository → **Settings → Pages** → Source: `Deploy from a branch`,
-   Branch: dein Branch, Ordner: **`/docs`**
+### Einmalig vorbereiten
 
-`docs/.nojekyll` wird automatisch erzeugt, damit Pages die Dateien unverändert ausliefert.
+1. In `src/config.js` `origin` auf deine Domain setzen und `basePath` passend wählen.
+2. `node build.js` ausführen.
+
+### Hochladen
+
+Lade den **Inhalt** von `dist/` in das Web-Verzeichnis deines Hosters – nicht den Ordner
+`dist` selbst. Das Zielverzeichnis heißt je nach Anbieter unterschiedlich:
+
+| Anbieter | Typisches Zielverzeichnis |
+|---|---|
+| IONOS, Strato, All-Inkl | `/` bzw. der Ordner der Domain |
+| Hetzner | `/public_html` |
+| Mittwald, Netcup | `/html` oder `/httpdocs` |
+| Plesk allgemein | `/httpdocs` |
+
+Danach muss im Web-Verzeichnis direkt die `index.html` liegen, daneben die Ordner
+`assets/`, `einstieg/`, `ausruestung/` und so weiter.
+
+> **Wichtig:** Die Datei **`.htaccess` beginnt mit einem Punkt** und wird von FTP-Programmen
+> standardmäßig ausgeblendet. In FileZilla: *Server → Versteckte Dateien anzeigen*
+> aktivieren, sonst wird sie nicht mitübertragen.
+
+### Mit einem Befehl hochladen (optional)
+
+Wenn dein Hoster SFTP oder SSH anbietet, geht es auch ohne FTP-Programm:
+
+```bash
+# SFTP / SSH – überträgt nur geänderte Dateien, löscht Entferntes mit
+rsync -avz --delete dist/ benutzer@dein-server.de:/pfad/zum/webverzeichnis/
+
+# Nur FTP verfügbar? Dann mit lftp
+lftp -c "open -u BENUTZER,PASSWORT ftp.dein-server.de; \
+         mirror -R --delete --verbose dist/ /"
+```
+
+`--delete` entfernt auf dem Server Dateien, die lokal nicht mehr existieren. Beim ersten
+Mal besser weglassen und prüfen, ob das Zielverzeichnis stimmt.
+
+### Die mitgelieferte `.htaccess`
+
+Wird automatisch erzeugt und enthält Komprimierung, Browser-Caching, Sicherheits-Header
+und die Weiterleitung auf die 404-Seite. Jede Direktive steht in einem `<IfModule>`-Block:
+Fehlt ein Modul beim Anbieter, wird der Block ignoriert statt einen Fehler 500 auszulösen.
+
+Die **HTTPS-Weiterleitung ist bewusst auskommentiert**. Aktiviere sie in
+`build.js` (Funktion `buildHtaccess`) erst, wenn dein SSL-Zertifikat eingerichtet ist und
+`https://deine-domain.de` im Browser funktioniert – sonst ist die Seite nicht mehr
+erreichbar. Läuft dein Webspace auf nginx statt Apache, hat die Datei keine Wirkung; die
+Seite funktioniert trotzdem, nur ohne die genannten Optimierungen.
+
+### Nach jeder Änderung
+
+```bash
+node build.js     # neu bauen
+# dann dist/ erneut hochladen
+```
+
+Es genügt, die geänderten Dateien zu übertragen. Da HTML nur eine Stunde gecacht wird,
+sind Textänderungen schnell sichtbar; bei Änderungen an `assets/site.css` oder
+`assets/site.js` hilft im Browser ein harter Reload (Strg/Cmd + Shift + R).
 
 ---
 

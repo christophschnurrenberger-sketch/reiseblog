@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "node build.js",
-    "serve": "node build.js && python3 -m http.server 8080 --directory docs"
+    "serve": "node build.js && python3 -m http.server 8080 --directory dist"
   },
   "engines": {
     "node": ">=18"

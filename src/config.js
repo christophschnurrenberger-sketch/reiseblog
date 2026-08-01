@@ -23,6 +23,34 @@ const site = {
 };
 
 /**
+ * Veroeffentlichung auf dem eigenen Webspace.
+ */
+const deploy = {
+  // Zielordner des Builds. Dessen INHALT wird auf den Webspace geladen.
+  outDir: 'dist',
+
+  /**
+   * Unterverzeichnis, in dem die Seite auf dem Webspace liegt.
+   *
+   *   ''         → Seite liegt direkt unter www.deine-domain.de  (Normalfall)
+   *   '/golf'    → Seite liegt unter www.deine-domain.de/golf
+   *
+   * Ohne abschliessenden Slash. Der Build setzt den Pfad automatisch vor
+   * jeden internen Link, jedes Stylesheet und jedes Skript.
+   */
+  basePath: '',
+
+  // Erzeugt eine .htaccess mit Komprimierung, Caching und Sicherheits-Headern.
+  // Auf Apache-Webspace (die meisten Anbieter) sinnvoll, auf nginx wirkungslos.
+  writeHtaccess: true,
+};
+
+/** Vollstaendige URL einer Seite – fuer canonical, Open Graph und sitemap.xml. */
+function absoluteUrl(href) {
+  return site.origin + deploy.basePath + href;
+}
+
+/**
  * Newsletter-Anbindung.
  *
  * Die Seite ist rein statisch. Der Formular-Endpunkt muss auf einen
@@ -87,4 +115,4 @@ const affiliates = {
     'Alle mit einem Sternchen (*) gekennzeichneten Links sind Provisions- bzw. Partnerlinks. Wenn du über einen solchen Link etwas kaufst, erhält Fairway54 eine Vergütung vom jeweiligen Händler. Der Preis für dich bleibt exakt gleich. Preise und Verfügbarkeiten können sich jederzeit ändern – maßgeblich ist immer die Anzeige im Shop zum Zeitpunkt des Kaufs.',
 };
 
-module.exports = { site, newsletter, affiliates };
+module.exports = { site, deploy, newsletter, affiliates, absoluteUrl };

@@ -5,21 +5,23 @@
  * Statischer Seitengenerator fuer Fairway54.
  *
  * Ohne npm-Abhaengigkeiten. Aufruf:  node build.js
- * Ergebnis liegt in ./docs und kann direkt ueber GitHub Pages
- * (Branch: main, Ordner: /docs) ausgeliefert werden.
+ *
+ * Ergebnis liegt im Ordner, der in src/config.js unter deploy.outDir steht
+ * (Vorgabe: ./dist). Dessen INHALT wird per FTP/SFTP auf den Webspace geladen.
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const { site, newsletter, affiliates } = require('./src/config');
+const { site, deploy, newsletter, affiliates, absoluteUrl } = require('./src/config');
 const { nav, allContentPages, siblings } = require('./src/nav');
 const { renderPage } = require('./src/layout');
 const { pager } = require('./src/components');
 const buildSectionIndex = require('./src/pages/_section-index');
 
-const OUT = path.join(__dirname, 'docs');
+const OUT = path.join(__dirname, deploy.outDir);
 const ASSETS_SRC = path.join(__dirname, 'src', 'assets');
+const BASE = deploy.basePath.replace(/\/+$/, '');
 
 /* ------------------------------------------------------------------ *
  * Hilfsfunktionen
@@ -30,6 +32,18 @@ function write(relativePath, contents) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, contents, 'utf8');
   return target;
+}
+
+/**
+ * Setzt den Basispfad vor jeden internen Link.
+ *
+ * Betrifft href und src, die mit einem einzelnen "/" beginnen. Externe Links
+ * (https://…) und protokollrelative (//…) bleiben unberuehrt. Laeuft erst nach
+ * der Link-Pruefung, damit dort weiter mit den reinen Pfaden verglichen wird.
+ */
+function applyBasePath(html) {
+  if (!BASE) return html;
+  return html.replace(/(href|src)="\/(?!\/)/g, `$1="${BASE}/`);
 }
 
 /** Wandelt /pfad/ in /pfad/index.html um, sonst unveraendert. */
@@ -82,6 +96,9 @@ const PAGE_MODULES = [
   './src/pages/platz/vorgabenwirksame-runden',
   './src/pages/platz/course-management',
 
+  // Fehlerseite
+  './src/pages/404',
+
   // Werkzeuge & Service
   './src/pages/tools/schlaeger-finder',
   './src/pages/tools/stableford-rechner',
@@ -117,9 +134,10 @@ function buildSitemap(pages) {
     return '0.7';
   };
   const urls = pages
+    .filter((p) => !p.noIndex)
     .map(
       (p) => `  <url>
-    <loc>${site.origin}${p.href}</loc>
+    <loc>${absoluteUrl(p.href)}</loc>
     <lastmod>${p.updated || today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>${priority(p.href)}</priority>
@@ -138,7 +156,94 @@ function buildRobots() {
 User-agent: *
 Allow: /
 
-Sitemap: ${site.origin}/sitemap.xml
+Sitemap: ${site.origin}${BASE}/sitemap.xml
+`;
+}
+
+/**
+ * Apache-Konfiguration fuer klassischen Webspace.
+ *
+ * Jede Direktive steht in einem <IfModule>-Block: Fehlt das Modul beim
+ * Anbieter, wird der Block ignoriert statt einen 500er auszuloesen.
+ */
+function buildHtaccess() {
+  return `# ============================================================
+# ${site.name} – Apache-Konfiguration
+# Automatisch erzeugt von build.js. Aenderungen bitte dort vornehmen.
+# ============================================================
+
+# Zeichensatz und Startseite
+AddDefaultCharset UTF-8
+DirectoryIndex index.html
+
+# Verzeichnisinhalte nicht auflisten
+Options -Indexes
+
+# Eigene Fehlerseite
+ErrorDocument 404 ${BASE}/404.html
+
+# ------------------------------------------------------------
+# HTTPS erzwingen
+# Erst aktivieren, wenn das SSL-Zertifikat eingerichtet ist und
+# https://deine-domain.de im Browser funktioniert – sonst ist die
+# Seite nicht mehr erreichbar.
+# ------------------------------------------------------------
+# <IfModule mod_rewrite.c>
+#   RewriteEngine On
+#   RewriteCond %{HTTPS} !=on
+#   RewriteCond %{HTTP:X-Forwarded-Proto} !https
+#   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+# </IfModule>
+
+# ------------------------------------------------------------
+# Komprimierung
+# ------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/json
+  AddOutputFilterByType DEFLATE application/xml image/svg+xml
+</IfModule>
+
+# ------------------------------------------------------------
+# Browser-Caching
+# HTML bewusst kurz, damit Aenderungen schnell sichtbar werden.
+# ------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html                 "access plus 1 hour"
+  ExpiresByType text/css                  "access plus 1 month"
+  ExpiresByType application/javascript    "access plus 1 month"
+  ExpiresByType image/svg+xml             "access plus 1 month"
+  ExpiresByType image/jpeg                "access plus 1 month"
+  ExpiresByType image/png                 "access plus 1 month"
+  ExpiresByType image/webp                "access plus 1 month"
+  ExpiresByType font/woff2                "access plus 1 year"
+</IfModule>
+
+# ------------------------------------------------------------
+# Sicherheits-Header
+# ------------------------------------------------------------
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Permissions-Policy "geolocation=(), microphone=(), camera=(), interest-cohort=()"
+  # HSTS erst zusammen mit der HTTPS-Weiterleitung oben aktivieren:
+  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+# ------------------------------------------------------------
+# MIME-Typen, die nicht bei jedem Anbieter gesetzt sind
+# ------------------------------------------------------------
+<IfModule mod_mime.c>
+  AddType image/svg+xml .svg
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
+# Zugriff auf Punktdateien unterbinden
+<FilesMatch "^\\.">
+  Require all denied
+</FilesMatch>
 `;
 }
 
@@ -229,17 +334,19 @@ function main() {
     process.exit(1);
   }
 
-  pages.forEach((page) => write(fileFor(page.href), page.html));
+  pages.forEach((page) => write(fileFor(page.href), applyBasePath(page.html)));
 
   copyAssets();
   write('/sitemap.xml', buildSitemap(pages));
   write('/robots.txt', buildRobots());
-  // Verhindert, dass GitHub Pages den Jekyll-Renderer dazwischenschaltet.
-  write('/.nojekyll', '');
+  if (deploy.writeHtaccess) write('/.htaccess', buildHtaccess());
 
   const bytes = pages.reduce((sum, p) => sum + Buffer.byteLength(p.html, 'utf8'), 0);
-  console.log(`✓ ${pages.length} Seiten erzeugt (${(bytes / 1024).toFixed(0)} kB HTML) → docs/`);
+  console.log(`✓ ${pages.length} Seiten erzeugt (${(bytes / 1024).toFixed(0)} kB HTML) → ${deploy.outDir}/`);
   console.log(`  Rubriken: ${nav.length} · Inhaltsseiten: ${allContentPages().length}`);
+  console.log(`  Ziel-URL: ${site.origin}${BASE}/`);
+  console.log(`\n  Zum Hochladen: den INHALT von ${deploy.outDir}/ auf den Webspace kopieren`);
+  console.log(`  (auch die versteckte .htaccess – im FTP-Programm „versteckte Dateien anzeigen“).`);
 }
 
 main();

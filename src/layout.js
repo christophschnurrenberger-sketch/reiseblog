@@ -1,6 +1,6 @@
 'use strict';
 
-const { site, affiliates } = require('./config');
+const { site, affiliates, absoluteUrl } = require('./config');
 const { nav, legalNav, sectionFor } = require('./nav');
 const { icon, esc } = require('./components');
 
@@ -148,7 +148,7 @@ function breadcrumbs(page) {
       '@type': 'ListItem',
       position: i + 1,
       name: t.label,
-      item: site.origin + t.href,
+      item: absoluteUrl(t.href),
     })),
   };
   return { html, jsonLd };
@@ -163,7 +163,7 @@ function breadcrumbs(page) {
  *                         jsonLd[], noCrumbs, bodyClass, updated }
  */
 function renderPage(page) {
-  const url = site.origin + page.href;
+  const url = absoluteUrl(page.href);
   const metaTitle = page.metaTitle || `${page.title} | ${site.name}`;
   const description = page.description || site.defaultDescription;
 
@@ -176,7 +176,7 @@ function renderPage(page) {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: site.name,
-      url: site.origin + '/',
+      url: absoluteUrl('/'),
       description: site.defaultDescription,
       inLanguage: 'de-DE',
     });
@@ -207,7 +207,7 @@ function renderPage(page) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(metaTitle)}</title>
   <meta name="description" content="${esc(description)}">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="robots" content="${page.noIndex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'}">
   <meta name="author" content="${esc(site.name)}">
   <meta name="theme-color" content="${site.themeColor}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
