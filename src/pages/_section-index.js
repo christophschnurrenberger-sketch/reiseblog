@@ -1,24 +1,32 @@
 'use strict';
 
-const { pageHero, section, icon, newsletterBlock, esc } = require('../components');
+const {
+  pageHero, section, newsletterBlock, esc, teaser, magazine, sectionHead,
+} = require('../components');
 
 /**
- * Erzeugt die Uebersichtsseite einer Rubrik direkt aus dem Navigationsbaum.
- * Dadurch kann keine Rubrik-Seite veralten, wenn eine Unterseite dazukommt.
+ * Rubrikseite direkt aus dem Navigationsbaum.
+ *
+ * Aufbau wie eine Ressortseite: erster Artikel gross als Aufmacher,
+ * die uebrigen im Raster darunter.
  */
 module.exports = function buildSectionIndex(sec) {
-  const rows = sec.children
-    .map(
-      (child, i) => `<a class="index-row" href="${esc(child.href)}">
-      <span class="index-num">${String(i + 1).padStart(2, '0')}</span>
-      <span class="index-body">
-        <span class="index-title">${esc(child.label)}</span>
-        <span class="index-teaser">${esc(child.teaser)}</span>
-      </span>
-      ${icon('arrow', 'ico')}
-    </a>`
-    )
-    .join('');
+  const [first, ...rest] = sec.children;
+
+  const lead = teaser({
+    href: first.href,
+    title: esc(first.label),
+    dek: esc(first.teaser),
+    section: sec.label,
+    variant: 'lead',
+  });
+
+  const grid = magazine(
+    rest.map((c) =>
+      teaser({ href: c.href, title: esc(c.label), dek: esc(c.teaser), variant: 'standard' })
+    ),
+    3
+  );
 
   const body = [
     pageHero({
@@ -26,9 +34,11 @@ module.exports = function buildSectionIndex(sec) {
       title: esc(sec.label),
       lead: esc(sec.intro),
       meta: [{ icon: 'book', text: `${sec.children.length} Artikel` }],
-      tone: 'soft',
+      href: sec.href,
+      image: false,
     }),
-    section(`<div class="section-index">${rows}</div>`, { tone: 'plain' }),
+    section(lead, { tone: 'plain' }),
+    section(`${sectionHead('Weitere Artikel dieser Rubrik')}${grid}`, { tone: 'plain' }),
     section(newsletterBlock({ variant: 'wide' }), { tone: 'soft' }),
   ].join('\n');
 
@@ -41,5 +51,6 @@ module.exports = function buildSectionIndex(sec) {
     description: sec.intro,
     body,
     noPager: true,
+    noImage: true,
   };
 };

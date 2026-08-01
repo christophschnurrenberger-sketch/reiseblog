@@ -39,6 +39,7 @@ src/
   components.js          Bausteine: Karten, Tabellen, Callouts, Empfehlungsboxen, FAQ …
   data/shops.js          🛒  Ziel-URLs der Produktempfehlungen
   assets/                site.css, site.js, favicon.svg
+    img/                 📷  deine Fotos – siehe img/README.md
   pages/
     _article.js          Standardgerüst einer Inhaltsseite
     _section-index.js    Rubrik-Übersichten (automatisch aus nav.js)
@@ -134,7 +135,27 @@ deiner Programme durch die Kategorieseiten deiner Partnershops ersetzt werden.
 **Kennzeichnung** ist überall eingebaut: Sternchen am Link, Hinweiskasten über jedem
 Empfehlungsblock, Disclosure im Footer und eine eigene Seite `/affiliate-hinweis.html`.
 
-### 4. Rechtstexte
+### 4. Bilder einsetzen
+
+Die Seite ist **bildgeführt** gebaut. Solange ein Foto fehlt, zeigt der Slot einen dezenten
+Platzhalter, der den erwarteten Dateinamen nennt – du siehst also jederzeit, was noch offen
+ist. Auch `node build.js` listet die fehlenden Dateien auf.
+
+Die Zuordnung läuft **allein über den Dateinamen**, es ist keine Codeänderung nötig:
+
+| Seite | Datei |
+|---|---|
+| Startseite (Aufmacher) | `src/assets/img/start.jpg` |
+| `/einstieg/platzreife.html` | `src/assets/img/einstieg/platzreife.jpg` |
+| `/ausruestung/golfschuhe.html` | `src/assets/img/ausruestung/golfschuhe.jpg` |
+
+Also: Pfad der Seite, `.html` durch `.jpg` ersetzt. Formate, empfohlene Größen und
+Hinweise zur Komprimierung stehen in `src/assets/img/README.md`.
+
+**Wichtig:** Bilder vor dem Einsetzen komprimieren (Ziel: unter 250 kB je Bild). Ohne
+Komprimierung wird aus einer 60-kB-Seite schnell eine mehrere Megabyte große Seite.
+
+### 5. Rechtstexte
 
 `src/pages/impressum.js` und `src/pages/datenschutz.js` müssen mit echten Daten gefüllt
 und **anwaltlich geprüft** werden. Die CSS-Klasse `.ph` markiert auszufüllende Stellen gelb.

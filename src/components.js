@@ -1,6 +1,10 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { affiliates } = require('./config');
+
+const IMG_DIR = path.join(__dirname, 'assets', 'img');
 
 /* ------------------------------------------------------------------ *
  * Hilfsfunktionen
@@ -50,11 +54,68 @@ const ICONS = {
   trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline>',
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>',
 };
 
 function icon(name, className = 'ico') {
   const paths = ICONS[name] || ICONS.check;
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+}
+
+/* ------------------------------------------------------------------ *
+ * Bilder
+ *
+ * Konvention: Zu jeder Seite gehoert ein Bild unter demselben Pfad,
+ *   /einstieg/platzreife.html  →  src/assets/img/einstieg/platzreife.jpg
+ * Fehlt die Datei, erscheint ein beschrifteter Platzhalter, der den
+ * erwarteten Dateinamen nennt. So ist jederzeit sichtbar, was noch fehlt.
+ * ------------------------------------------------------------------ */
+
+/** Leitet den erwarteten Bildpfad aus dem Seitenpfad ab. */
+function imageFor(href) {
+  const clean = href === '/' ? '/start' : href.replace(/\.html$/, '').replace(/\/$/, '/uebersicht');
+  return `/assets/img${clean}.jpg`;
+}
+
+/** Liegt das Bild tatsaechlich im Projekt? */
+function imageExists(src) {
+  if (!src) return false;
+  const rel = src.replace(/^\/assets\/img\//, '');
+  return fs.existsSync(path.join(IMG_DIR, rel));
+}
+
+/**
+ * Bild mit Rahmen, Bildunterschrift und Platzhalter-Fallback.
+ *
+ * @param {object} o
+ * @param {string} o.src     Pfad ab /assets/img/…
+ * @param {string} o.alt     Alternativtext (Pflicht, sobald ein Bild liegt)
+ * @param {string} [o.ratio] CSS-Seitenverhaeltnis, z. B. '16 / 9'
+ * @param {string} [o.caption]
+ * @param {string} [o.credit] Bildnachweis
+ * @param {boolean} [o.eager] Erstes Bild der Seite nicht lazy laden
+ */
+function figure({ src, alt = '', ratio = '16 / 9', caption, credit, eager = false }) {
+  const has = imageExists(src);
+  const inner = has
+    ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`
+    : `<div class="fig-placeholder">
+         ${icon('image', 'ico')}
+         <span>Bild ergänzen</span>
+         <code>src/assets/img${esc(src.replace('/assets/img', ''))}</code>
+       </div>`;
+
+  const captionHtml =
+    caption || credit
+      ? `<figcaption class="fig-caption">${caption ? `<b>${caption}</b>` : ''}${
+          caption && credit ? ' ' : ''
+        }${credit ? `<span class="fig-credit">${esc(credit)}</span>` : ''}</figcaption>`
+      : '';
+
+  return `<figure class="fig">
+  <div class="fig-frame" style="--ratio:${ratio}">${inner}</div>
+  ${captionHtml}
+</figure>`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -91,23 +152,87 @@ function affA(partnerKey, targetUrl, label) {
  * Bausteine
  * ------------------------------------------------------------------ */
 
-function kicker(text) {
-  return `<p class="kicker">${esc(text)}</p>`;
+/** Ressort-Label in Versalien. tone: rust (Standard) | green | light */
+function kicker(text, tone = '') {
+  return `<p class="label${tone ? ` label--${tone}` : ''}">${esc(text)}</p>`;
+}
+const label = kicker;
+
+/**
+ * Abschnittskopf im Zeitungsstil: Titel links, optionaler Verweis rechts,
+ * darunter eine kraeftige Linie.
+ */
+function sectionHead(title, { more, sub, tone } = {}) {
+  return `<div class="section-head">
+    <h2 class="section-title">${title}</h2>
+    ${more ? `<a class="section-head-more" href="${esc(more.href)}">${esc(more.label)} ${icon('arrow', 'ico')}</a>` : ''}
+  </div>${sub ? `<p class="section-sub">${sub}</p>` : ''}`;
 }
 
-/** Seitenkopf einer Inhaltsseite. */
-function pageHero({ kicker: k, title, lead, meta = [], tone = 'light' }) {
+/**
+ * Redaktioneller Teaser.
+ *
+ * variant: 'lead'     grosses Bild, grosse Headline (Aufmacher)
+ *          'standard' Bild oben, Headline darunter
+ *          'row'      kleines Bild links, Text rechts
+ *          'numbered' ohne Bild, mit laufender Nummer
+ */
+function teaser({ href, title, dek, section, meta = [], variant = 'standard', index, ratio, image, alt }) {
+  const src = image || imageFor(href);
+  const showImage = variant !== 'numbered';
+  const imgRatio = ratio || (variant === 'row' ? '1 / 1' : variant === 'lead' ? '16 / 9' : '3 / 2');
+
   const metaHtml = meta.length
-    ? `<ul class="hero-meta">${meta
-        .map((m) => `<li>${icon(m.icon || 'check', 'ico')}<span>${esc(m.text)}</span></li>`)
-        .join('')}</ul>`
+    ? `<p class="teaser-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>`
     : '';
-  return `<header class="page-hero page-hero--${tone}">
+
+  return `<a class="teaser teaser--${variant}" href="${esc(href)}">
+    ${showImage ? figure({ src, alt: alt || stripTags(title), ratio: imgRatio }) : ''}
+    ${variant === 'numbered' ? `<span class="teaser-num" aria-hidden="true">${String(index).padStart(2, '0')}</span>` : ''}
+    <div class="teaser-body">
+      ${section ? `<p class="label">${esc(section)}</p>` : ''}
+      <h3 class="teaser-title">${title}</h3>
+      ${dek ? `<p class="teaser-dek">${dek}</p>` : ''}
+      ${metaHtml}
+    </div>
+  </a>`;
+}
+
+/** Raster fuer Teaser. columns: 2 | 3 | 4 | 'lead' */
+function magazine(items, columns = 3) {
+  return `<div class="mag mag--${columns}">${items.join('')}</div>`;
+}
+
+/**
+ * Redaktioneller Seitenkopf: Ressort, Serifen-Titel, Vorspann, Meta-Zeile
+ * und – sofern ein Bild vorgesehen ist – das Aufmacherbild.
+ */
+function pageHero({ kicker: k, title, lead, meta = [], href, image = true, caption, credit }) {
+  const metaHtml = meta.length
+    ? `<p class="article-meta">${meta
+        .map((m) => `<span>${icon(m.icon || 'check', 'ico')}${esc(m.text)}</span>`)
+        .join('')}</p>`
+    : '';
+
+  const hero =
+    image && href
+      ? `<div class="article-hero">${figure({
+          src: imageFor(href),
+          alt: stripTags(title),
+          ratio: '21 / 9',
+          caption,
+          credit,
+          eager: true,
+        })}</div>`
+      : '';
+
+  return `<header class="article-head">
   <div class="wrap">
     ${k ? kicker(k) : ''}
     <h1 class="page-title">${title}</h1>
     ${lead ? `<p class="page-lead">${lead}</p>` : ''}
     ${metaHtml}
+    ${hero}
   </div>
 </header>`;
 }
@@ -135,10 +260,14 @@ function h3(text, id) {
   return `<h3 id="${anchor}">${text}</h3>`;
 }
 
-/** Inhaltsverzeichnis. Erwartet [{ label, id }]. */
+/**
+ * Inhaltsverzeichnis. Erwartet [{ label, id }].
+ * `title: false` unterdrueckt die Ueberschrift – dann liefert der Aufrufer
+ * seine eigene, etwa in der Seitenspalte.
+ */
 function toc(items, title = 'Inhalt dieser Seite') {
-  return `<nav class="toc" aria-label="${esc(title)}">
-  <p class="toc-title">${esc(title)}</p>
+  return `<nav class="toc" aria-label="Inhalt dieser Seite">
+  ${title === false ? '' : `<p class="toc-title">${esc(title)}</p>`}
   <ol>${items.map((i) => `<li><a href="#${esc(i.id || slug(i.label))}">${esc(i.label)}</a></li>`).join('')}</ol>
 </nav>`;
 }
@@ -170,7 +299,6 @@ function cards(items, { columns = 3 } = {}) {
   return `<div class="card-grid card-grid--${columns}">${items
     .map((c) => {
       const inner = `
-      ${c.icon ? `<span class="card-icon">${icon(c.icon, 'ico')}</span>` : ''}
       ${c.badge ? `<span class="card-badge">${esc(c.badge)}</span>` : ''}
       <h3 class="card-title">${c.title}</h3>
       ${c.text ? `<p class="card-text">${c.text}</p>` : ''}
@@ -380,6 +508,13 @@ module.exports = {
   esc,
   slug,
   icon,
+  figure,
+  imageFor,
+  imageExists,
+  teaser,
+  magazine,
+  sectionHead,
+  label,
   affLink,
   affA,
   affNotice,

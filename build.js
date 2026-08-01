@@ -284,10 +284,33 @@ window.F54 = ${JSON.stringify(
 function copyAssets() {
   const targetDir = path.join(OUT, 'assets');
   fs.mkdirSync(targetDir, { recursive: true });
-  fs.readdirSync(ASSETS_SRC).forEach((file) => {
-    fs.copyFileSync(path.join(ASSETS_SRC, file), path.join(targetDir, file));
-  });
+
+  // Stylesheet, Skript, Favicon
+  fs.readdirSync(ASSETS_SRC, { withFileTypes: true })
+    .filter((e) => e.isFile())
+    .forEach((e) => fs.copyFileSync(path.join(ASSETS_SRC, e.name), path.join(targetDir, e.name)));
+
+  // Bilder rekursiv, ohne die Dokumentation
+  const imgSrc = path.join(ASSETS_SRC, 'img');
+  if (fs.existsSync(imgSrc)) {
+    fs.cpSync(imgSrc, path.join(targetDir, 'img'), {
+      recursive: true,
+      filter: (src) => !src.endsWith('README.md'),
+    });
+  }
+
   fs.writeFileSync(path.join(targetDir, 'config.js'), buildClientConfig(), 'utf8');
+}
+
+/** Zaehlt, wie viele Bildslots noch leer sind – erscheint in der Bauausgabe. */
+function countMissingImages(pages) {
+  const { imageFor, imageExists } = require('./src/components');
+  const withImage = pages.filter((p) => !p.noImage);
+  const missing = withImage.filter((p) => !imageExists(imageFor(p.href)));
+  return {
+    total: withImage.length,
+    missing: missing.map((p) => imageFor(p.href).replace('/assets/img/', '')),
+  };
 }
 
 /* ------------------------------------------------------------------ *
@@ -370,6 +393,16 @@ function main() {
   console.log(`  Rubriken: ${nav.length} · Inhaltsseiten: ${allContentPages().length}`);
   console.log(`  Ziel-URL: ${site.origin}${BASE}/`);
   console.log(`  Verlinkung: ${deploy.paths}${deploy.paths === 'relative' ? ' (läuft auch per Doppelklick)' : ''}`);
+  const img = countMissingImages(pages);
+  if (img.missing.length) {
+    console.log(`\n  Bilder: ${img.total - img.missing.length} von ${img.total} Slots belegt.`);
+    console.log(`  Noch offen (als .jpg nach src/assets/img/ legen):`);
+    img.missing.slice(0, 6).forEach((m) => console.log(`    · ${m}`));
+    if (img.missing.length > 6) console.log(`    … und ${img.missing.length - 6} weitere`);
+  } else {
+    console.log(`\n  Bilder: alle ${img.total} Slots belegt.`);
+  }
+
   console.log(`\n  Vorschau: ${deploy.outDir}/index.html im Browser öffnen`);
   console.log(`  Hochladen: den INHALT von ${deploy.outDir}/ auf den Webspace kopieren`);
   console.log(`  (auch die versteckte .htaccess – im FTP-Programm „versteckte Dateien anzeigen“).`);

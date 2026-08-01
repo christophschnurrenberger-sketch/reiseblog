@@ -45,26 +45,30 @@ function buildNav(currentHref) {
     .join('');
 
   return `<nav id="site-nav" class="site-nav" aria-label="Hauptnavigation">
-  <ul class="nav-list">
-    ${items}
-    <li class="nav-item nav-item--cta">
-      <a class="btn btn--primary btn--sm" href="/newsletter.html">Gratis-Checkliste</a>
-    </li>
-  </ul>
+  <ul class="nav-list">${items}</ul>
 </nav>`;
 }
 
+/**
+ * Zweizeiliger Kopfbereich nach Zeitungsvorbild:
+ * oben die Marke, darunter die Ressortleiste. Beim Scrollen klappt die
+ * Markenzeile weg und die Ressortleiste bleibt kompakt stehen.
+ */
 function header(currentHref) {
   return `<a class="skip-link" href="#main">Zum Inhalt springen</a>
 <header class="site-header" id="site-header">
-  <div class="wrap header-inner">
+  <div class="wrap header-top">
     <a class="brand" href="/" aria-label="${esc(site.name)} Startseite">
-      <span class="brand-mark" aria-hidden="true">54</span>
-      <span class="brand-text">
-        <span class="brand-name">${esc(site.name)}</span>
-        <span class="brand-claim">${esc(site.claim)}</span>
-      </span>
+      <span class="brand-name">Fairway<b>54</b></span>
+      <span class="brand-claim">${esc(site.claim)}</span>
     </a>
+    <div class="header-utility">
+      <a href="/tools/schlaeger-finder.html">${icon('bag', 'ico')} Schläger-Finder</a>
+      <a href="/newsletter.html">${icon('mail', 'ico')} Newsletter</a>
+    </div>
+  </div>
+  <div class="wrap header-nav-row">
+    <a class="nav-compact-brand" href="/">Fairway<b>54</b></a>
     ${buildNav(currentHref)}
     <button type="button" id="nav-toggle" class="nav-toggle" aria-controls="site-nav" aria-expanded="false" aria-label="Menü öffnen">
       ${icon('menu', 'ico')}
@@ -96,15 +100,10 @@ function footer() {
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-brand">
-        <span class="brand">
-          <span class="brand-mark" aria-hidden="true">54</span>
-          <span class="brand-text">
-            <span class="brand-name">${esc(site.name)}</span>
-            <span class="brand-claim">${esc(site.claim)}</span>
-          </span>
-        </span>
+        <span class="brand-name">Fairway<b>54</b></span>
         <p class="foot-copy">Unabhängiger Einstiegs-Guide für Golfanfängerinnen und Golfanfänger im Handicap-Bereich 54 bis 36. Ohne Clubgeflüster, ohne Fachchinesisch, ohne Ausrüstungsmythen.</p>
         <a class="btn btn--ghost btn--sm" href="/newsletter.html">${icon('mail', 'ico')} Newsletter abonnieren</a>
+        <p style="margin-top:1rem"><a href="/impressum.html" style="color:rgba(255,255,255,.55);font-size:.8rem">Impressum</a></p>
       </div>
       <div class="foot-cols">${columns}</div>
     </div>

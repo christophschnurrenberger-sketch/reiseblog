@@ -1,17 +1,35 @@
 'use strict';
 
 const {
-  pageHero, section, toc, faq, related, newsletterBlock,
+  pageHero, section, toc, faq, related, newsletterBlock, icon, esc,
 } = require('../components');
+const { sectionFor } = require('../nav');
 
 /**
- * Standardgeruest einer Inhaltsseite.
+ * Redaktionelles Standardgeruest einer Inhaltsseite.
  *
- * Nimmt der einzelnen Seite die Wiederholung ab: Kopf, Inhaltsverzeichnis,
- * Fliesstext, FAQ (inkl. strukturierter Daten), Querverweise, Newsletter.
+ * Aufbau: Ressort, Serifen-Titel, Vorspann, Meta-Zeile, Aufmacherbild,
+ * darunter zweispaltig Fliesstext und klebrige Seitenspalte mit
+ * Inhaltsverzeichnis, Newsletter und Querverweisen.
  */
 module.exports = function article(page) {
   const faqBlock = page.faq && page.faq.length ? faq(page.faq, { title: page.faqTitle || 'Häufige Fragen' }) : null;
+  const sec = sectionFor(page.href);
+
+  const aside = [
+    page.toc && page.toc.length
+      ? `<div class="aside-block"><p class="aside-title">Inhalt</p>${toc(page.toc, false)}</div>`
+      : '',
+    newsletterBlock({ variant: 'aside' }),
+    page.related && page.related.length
+      ? `<div class="aside-block"><p class="aside-title">Passt dazu</p>
+         <ul class="related-list">${page.related
+           .map((r) => `<li><a href="${esc(r.href)}">${esc(r.label)}</a></li>`)
+           .join('')}</ul></div>`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const bodyParts = [
     pageHero({
@@ -19,12 +37,15 @@ module.exports = function article(page) {
       title: page.title,
       lead: page.lead,
       meta: page.meta || [],
-      tone: 'soft',
+      href: page.href,
+      image: page.image !== false,
+      caption: page.imageCaption,
+      credit: page.imageCredit,
     }),
     section(
-      `<div class="prose">
-        ${page.toc && page.toc.length ? toc(page.toc) : ''}
-        ${page.content}
+      `<div class="article-body">
+        <article class="prose">${page.content}</article>
+        <aside class="article-aside">${aside}</aside>
       </div>`,
       { tone: 'plain' }
     ),
@@ -33,12 +54,6 @@ module.exports = function article(page) {
   if (faqBlock) {
     bodyParts.push(section(`<div class="prose" style="max-width:none">${faqBlock.html}</div>`, { tone: 'soft' }));
   }
-
-  if (page.related && page.related.length) {
-    bodyParts.push(section(related(page.related), { tone: 'plain' }));
-  }
-
-  bodyParts.push(section(newsletterBlock({ variant: 'wide' }), { tone: faqBlock ? 'plain' : 'soft' }));
 
   return {
     href: page.href,

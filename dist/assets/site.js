@@ -13,10 +13,17 @@
    * ------------------------------------------------------------------ */
   var header = document.getElementById('site-header');
   if (header) {
+    // Tatsaechliche Kopfhoehe bereitstellen: Das Mobilmenue setzt sich
+    // darunter, und die Kopfzeile ist je nach Breite ein- oder zweizeilig.
+    var syncHeaderHeight = function () {
+      document.documentElement.style.setProperty('--header-total', header.offsetHeight + 'px');
+    };
     var onScroll = function () {
       header.classList.toggle('is-stuck', window.scrollY > 8);
+      syncHeaderHeight();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', syncHeaderHeight);
     onScroll();
   }
 
