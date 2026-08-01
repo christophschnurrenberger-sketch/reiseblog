@@ -184,10 +184,19 @@
     var answers = {};
     var current = 0;
 
+    var progress = root.querySelector('.quiz-progress');
+
     function show(index) {
       steps.forEach(function (step, i) { step.classList.toggle('is-active', i === index); });
       bars.forEach(function (bar, i) { bar.classList.toggle('is-done', i <= index); });
+      if (progress) progress.hidden = false;
       current = index;
+    }
+
+    /** Nach dem letzten Schritt die Fragen ausblenden – nur das Ergebnis bleibt. */
+    function collapseQuestions() {
+      steps.forEach(function (step) { step.classList.remove('is-active'); });
+      if (progress) progress.hidden = true;
     }
 
     root.addEventListener('click', function (event) {
@@ -198,6 +207,7 @@
         if (current < steps.length - 1) {
           show(current + 1);
         } else {
+          collapseQuestions();
           render(answers);
         }
         return;

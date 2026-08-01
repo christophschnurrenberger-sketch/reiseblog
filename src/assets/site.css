@@ -633,8 +633,13 @@ button { cursor: pointer; }
   .nav-toggle { display: inline-flex; }
   .site-nav { display: none; }
   body.nav-open { overflow: hidden; }
+  /* backdrop-filter am Header würde einen Containing Block für position:fixed
+     erzeugen – die Navigation bezöge sich dann auf den Header statt auf den
+     Viewport und bliebe 0 Pixel hoch. Daher bei offenem Menü abschalten. */
+  body.nav-open .site-header { backdrop-filter: none; background: #fff; }
   body.nav-open .site-nav {
     display: block; position: fixed; inset: var(--header-h) 0 0; z-index: 99;
+    height: calc(100dvh - var(--header-h));
     padding: 1rem 20px 3rem; background: #fff; overflow-y: auto;
     border-top: 1px solid var(--c-line);
   }

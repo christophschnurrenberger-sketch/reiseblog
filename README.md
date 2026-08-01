@@ -125,31 +125,33 @@ und **anwaltlich geprüft** werden. Die CSS-Klasse `.ph` markiert auszufüllende
 
 ---
 
-## Stand der Inhalte
+## Inhalte
 
-Vollständig ausgearbeitet:
+**43 Seiten, alle ausgearbeitet.**
 
-- **Startseite**
-- **Einstieg** – alle 6 Artikel (Fahrplan, Platzreife, Handicap/WHS, Kosten,
-  Mitgliedschaft, Glossar mit über 90 Begriffen)
-- **Ausrüstung** – alle 10 Artikel (Checkliste, Schläger, Komplettsets, Bälle, Schuhe,
-  Bag & Trolley, Kleidung, Zubehör, Trainingshilfen, Gebrauchtkauf)
-- **Technik & Training** – Grundlagen: Griff, Stand, Setup
+| Rubrik | Artikel | Inhalt |
+|---|---|---|
+| Startseite | 1 | Hero, Rubriken, Werkzeuge, FAQ |
+| **Einstieg** | 6 | Fahrplan, Platzreife, Handicap/WHS, Kosten, Mitgliedschaft, Glossar (94 Begriffe) |
+| **Ausrüstung** | 10 | Checkliste, Schläger, Komplettsets, Bälle, Schuhe, Bag & Trolley, Kleidung, Zubehör, Trainingshilfen, Gebrauchtkauf |
+| **Technik & Training** | 7 | Grundlagen, Golfschwung, Kurzspiel, Putten, Bunker, 12-Wochen-Plan, Driving Range |
+| **Auf dem Platz** | 6 | Erste Runde, Regeln, Etikette, Zählweisen, vorgabenwirksame Runden, Course Management |
+| **Service** | 5 | Schläger-Finder, Stableford-Rechner, Newsletter, FAQ (31 Fragen), Über uns |
+| Rubrikseiten | 5 | automatisch aus `nav.js` erzeugt |
+| Recht | 3 | Impressum, Datenschutz, Affiliate-Hinweis |
 
-Als Platzhalter angelegt (Struktur, Navigation und Verlinkung stehen, Fließtext folgt):
+### Die beiden Werkzeuge
 
-- Technik & Training: Golfschwung, Kurzspiel, Putten, Bunker, Trainingsplan, Driving Range
-- Auf dem Platz: alle 6 Artikel
-- Werkzeuge: Schläger-Finder, Stableford-Rechner
-  *(die Logik beider Rechner ist in `src/assets/site.js` bereits fertig implementiert –
-  es fehlt nur das Markup der jeweiligen Seite)*
-- Service & Recht: Newsletter, FAQ, Über uns, Impressum, Datenschutz, Affiliate-Hinweis
+- **Schläger-Finder** (`/tools/schlaeger-finder.html`) – sieben Fragen zu Budget,
+  Spielhäufigkeit, Körpergröße, Schwungtempo, Händigkeit und Transport. Ergebnis ist eine
+  Empfehlung mit Setgröße, Schaftflex, Längenanpassung, Bag-Typ und Preisrahmen.
+- **Stableford- & Handicap-Rechner** (`/tools/stableford-rechner.html`) – berechnet das
+  Course Handicap aus Index, Slope, Course Rating und Par, verteilt die Vorgabenschläge
+  nach Stroke Index auf die einzelnen Löcher und ermittelt die Stableford-Punkte Loch für
+  Loch. Für 9 und 18 Löcher.
 
-Platzhalter findest du so:
-
-```bash
-grep -rln "In Arbeit" src/pages/
-```
+Beide rechnen ausschließlich im Browser – keine Datenübertragung, keine Speicherung.
+Die Logik steht in `src/assets/site.js` (`initFinder`, `initScorer`).
 
 ---
 
