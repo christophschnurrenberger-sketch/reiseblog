@@ -35,15 +35,35 @@ function write(relativePath, contents) {
 }
 
 /**
- * Setzt den Basispfad vor jeden internen Link.
+ * Rechnet die internen Links in ihre endgueltige Form um.
  *
- * Betrifft href und src, die mit einem einzelnen "/" beginnen. Externe Links
- * (https://…) und protokollrelative (//…) bleiben unberuehrt. Laeuft erst nach
- * der Link-Pruefung, damit dort weiter mit den reinen Pfaden verglichen wird.
+ * Betrifft nur href und src, die mit einem einzelnen "/" beginnen. Externe
+ * Links (https://…) und protokollrelative (//…) bleiben unberuehrt. Laeuft
+ * erst nach der Link-Pruefung, damit dort weiter mit den reinen Pfaden
+ * verglichen werden kann.
+ *
+ * @param {string} html
+ * @param {string} href      Pfad der Seite, fuer die gerendert wird
+ * @param {boolean} forceAbs Immer absolut ausgeben (fuer die 404-Seite noetig,
+ *                           weil Apache sie unter beliebigen URLs ausliefert)
  */
-function applyBasePath(html) {
-  if (!BASE) return html;
-  return html.replace(/(href|src)="\/(?!\/)/g, `$1="${BASE}/`);
+function rewriteLinks(html, href, forceAbs = false) {
+  const useRelative = deploy.paths === 'relative' && !forceAbs;
+
+  if (!useRelative) {
+    return BASE ? html.replace(/(href|src)="\/(?!\/)/g, `$1="${BASE}/`) : html;
+  }
+
+  // Wie tief liegt diese Seite? /einstieg/platzreife.html → 1 Ebene.
+  const depth = fileFor(href).replace(/^\//, '').split('/').length - 1;
+  const prefix = '../'.repeat(depth);
+
+  return html.replace(/(href|src)="\/(?!\/)([^"]*)"/g, (match, attr, target) => {
+    // Verzeichnis-URLs brauchen fuer file:// die Datei explizit.
+    const hasSuffix = target.includes('#') || target.includes('?');
+    const resolved = !hasSuffix && (target === '' || target.endsWith('/')) ? `${target}index.html` : target;
+    return `${attr}="${prefix}${resolved}"`;
+  });
 }
 
 /** Wandelt /pfad/ in /pfad/index.html um, sonst unveraendert. */
@@ -334,7 +354,11 @@ function main() {
     process.exit(1);
   }
 
-  pages.forEach((page) => write(fileFor(page.href), applyBasePath(page.html)));
+  // Die Fehlerseite braucht absolute Pfade: Apache liefert sie unter der
+  // ursprünglich angefragten URL aus, deren Tiefe nicht vorhersehbar ist.
+  pages.forEach((page) =>
+    write(fileFor(page.href), rewriteLinks(page.html, page.href, page.href === '/404.html'))
+  );
 
   copyAssets();
   write('/sitemap.xml', buildSitemap(pages));
@@ -345,7 +369,9 @@ function main() {
   console.log(`✓ ${pages.length} Seiten erzeugt (${(bytes / 1024).toFixed(0)} kB HTML) → ${deploy.outDir}/`);
   console.log(`  Rubriken: ${nav.length} · Inhaltsseiten: ${allContentPages().length}`);
   console.log(`  Ziel-URL: ${site.origin}${BASE}/`);
-  console.log(`\n  Zum Hochladen: den INHALT von ${deploy.outDir}/ auf den Webspace kopieren`);
+  console.log(`  Verlinkung: ${deploy.paths}${deploy.paths === 'relative' ? ' (läuft auch per Doppelklick)' : ''}`);
+  console.log(`\n  Vorschau: ${deploy.outDir}/index.html im Browser öffnen`);
+  console.log(`  Hochladen: den INHALT von ${deploy.outDir}/ auf den Webspace kopieren`);
   console.log(`  (auch die versteckte .htaccess – im FTP-Programm „versteckte Dateien anzeigen“).`);
 }
 

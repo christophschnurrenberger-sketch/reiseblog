@@ -13,8 +13,17 @@ geladen – es wird kein Node, kein PHP und keine Datenbank auf dem Server benö
 ## Schnellstart
 
 ```bash
-node build.js                                # baut alles nach dist/
-python3 -m http.server 8080 --directory dist # lokal unter localhost:8080 ansehen
+node build.js     # baut alles nach dist/
+```
+
+Danach **`dist/index.html` doppelklicken** – die Seite öffnet sich im Browser und
+funktioniert vollständig, inklusive Navigation und beider Rechner. Ein lokaler Server ist
+nicht nötig, weil intern relativ verlinkt wird.
+
+Wer trotzdem einen Server möchte (etwa um die `.htaccess` zu testen):
+
+```bash
+python3 -m http.server 8080 --directory dist   # dann localhost:8080 aufrufen
 ```
 
 ---
@@ -52,7 +61,7 @@ Alle Platzhalter beginnen mit `BITTE_` oder `DEIN_` und lassen sich so finden:
 grep -rn "BITTE_\|DEIN-\|DEIN_" src/
 ```
 
-### 1. Domain und Basispfad (`src/config.js`)
+### 1. Domain (`src/config.js`)
 
 ```js
 const site = {
@@ -60,24 +69,33 @@ const site = {
 };
 
 const deploy = {
-  outDir: 'dist',      // Zielordner des Builds
-  basePath: '',        // siehe unten
-  writeHtaccess: true, // .htaccess für Apache miterzeugen
+  outDir: 'dist',       // Zielordner des Builds
+  paths: 'relative',    // interne Verlinkung – siehe unten
+  basePath: '',         // nur bei paths: 'absolute' relevant
+  writeHtaccess: true,  // .htaccess für Apache miterzeugen
 };
 ```
 
 `origin` wird für Canonical-Tags, Open Graph, `sitemap.xml` und `robots.txt` verwendet.
+Es ist der einzige Wert, den du für den Livegang zwingend anpassen musst.
 
-**`basePath` ist der wichtigste Schalter beim Hochladen:**
+**Interne Verlinkung (`paths`)** – die Vorgabe `'relative'` ist in nahezu allen Fällen
+richtig und muss nicht angefasst werden:
 
-| Die Seite soll erreichbar sein unter | `basePath` |
-|---|---|
-| `www.deine-domain.de` (Normalfall) | `''` |
-| `www.deine-domain.de/golf` | `'/golf'` |
+| | `'relative'` (Vorgabe) | `'absolute'` |
+|---|---|---|
+| Erzeugt | `../assets/site.css` | `/assets/site.css` |
+| Per Doppelklick öffnen | ✅ funktioniert | ❌ Design fehlt |
+| Domain-Wurzel | ✅ | ✅ |
+| Unterverzeichnis (`/golf`) | ✅ ohne Konfiguration | nur mit korrektem `basePath` |
 
-Der Build setzt den Pfad automatisch vor jeden internen Link, jedes Stylesheet und jedes
-Skript. Wird er falsch gesetzt, lädt das Design nicht – dann ist fast immer dieser Wert
-die Ursache.
+Bei `'absolute'` musst du zusätzlich `basePath` setzen: leer für die Domain-Wurzel,
+`'/golf'` für ein Unterverzeichnis. Lädt in diesem Modus das Design nicht, ist fast immer
+dieser Wert die Ursache.
+
+Die **404-Seite wird immer absolut verlinkt**, unabhängig von dieser Einstellung: Apache
+liefert sie unter der ursprünglich angefragten URL aus, deren Verzeichnistiefe sich nicht
+vorhersagen lässt.
 
 ### 2. Newsletter (`src/config.js`)
 
@@ -127,8 +145,10 @@ und **anwaltlich geprüft** werden. Die CSS-Klasse `.ph` markiert auszufüllende
 
 ### Einmalig vorbereiten
 
-1. In `src/config.js` `origin` auf deine Domain setzen und `basePath` passend wählen.
+1. In `src/config.js` `origin` auf deine Domain setzen.
 2. `node build.js` ausführen.
+3. Vorab prüfen: `dist/index.html` doppelklicken – so siehst du genau das, was gleich
+   auf dem Server liegt.
 
 ### Hochladen
 

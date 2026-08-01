@@ -30,13 +30,27 @@ const deploy = {
   outDir: 'dist',
 
   /**
+   * Art der internen Verlinkung.
+   *
+   *   'relative'  → ../assets/site.css   (Vorgabe, empfohlen)
+   *                 Funktioniert per Doppelklick ueber file://, an der
+   *                 Domain-Wurzel und in jedem Unterverzeichnis – ohne
+   *                 dass basePath gesetzt werden muss.
+   *
+   *   'absolute'  → /assets/site.css
+   *                 Klassische absolute Pfade. Dann muss basePath stimmen,
+   *                 und ein Vorschauen per Doppelklick ist nicht moeglich.
+   */
+  paths: 'relative',
+
+  /**
+   * Nur bei paths: 'absolute' relevant.
    * Unterverzeichnis, in dem die Seite auf dem Webspace liegt.
    *
-   *   ''         → Seite liegt direkt unter www.deine-domain.de  (Normalfall)
+   *   ''         → Seite liegt direkt unter www.deine-domain.de
    *   '/golf'    → Seite liegt unter www.deine-domain.de/golf
    *
-   * Ohne abschliessenden Slash. Der Build setzt den Pfad automatisch vor
-   * jeden internen Link, jedes Stylesheet und jedes Skript.
+   * Ohne abschliessenden Slash.
    */
   basePath: '',
 
