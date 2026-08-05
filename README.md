@@ -155,7 +155,64 @@ Hinweise zur Komprimierung stehen in `src/assets/img/README.md`.
 **Wichtig:** Bilder vor dem Einsetzen komprimieren (Ziel: unter 250 kB je Bild). Ohne
 Komprimierung wird aus einer 60-kB-Seite schnell eine mehrere Megabyte große Seite.
 
-### 5. Rechtstexte
+### 5. Tracking einschalten (optional)
+
+Standardmäßig ist **kein Tracking** aktiv – die Seite macht dann keine einzige externe
+Anfrage. Umschalten in `src/config.js`:
+
+```js
+const analytics = {
+  provider: 'none',        // 'none' | 'plausible' | 'matomo' | 'ga4'
+  requiresConsent: false,  // bei 'ga4' zwingend true
+  trackAffiliateClicks: true,
+};
+```
+
+| Anbieter | Kosten | Banner nötig? | Anmerkung |
+|---|---|---|---|
+| `plausible` | ~9 €/Monat, oder selbst gehostet | in der Regel **nein** | Cookiefrei, EU-Hosting, sehr einfach |
+| `matomo` | selbst gehostet kostenlos | in der Regel **nein** | Nur mit `disableCookies: true` |
+| `ga4` | kostenlos | **ja, zwingend** | US-Datenübermittlung, Banner kostet 30–60 % der Daten |
+| `none` | – | nein | Aktuelle Vorgabe |
+
+**Empfehlung für diese Seite:** `plausible` oder selbst gehostetes `matomo`. Ohne Banner
+bekommst du Daten von *allen* Besuchern; mit Banner verlierst du bei GA4 einen großen Teil –
+und hast zusätzlich eine Einwilligung zu verwalten.
+
+> **Kein Rechtsrat.** Ob eine cookiefreie Messung ohne Einwilligung zulässig ist, wird von
+> Aufsichtsbehörden überwiegend bejaht, ist aber nicht abschließend geklärt und hängt von der
+> konkreten Konfiguration ab. Lass deine Auswahl zusammen mit der Datenschutzerklärung prüfen.
+
+#### Die Datenschutzerklärung ändert sich automatisch mit
+
+Das ist bewusst so gebaut: `src/pages/datenschutz.js` liest die Analytics-Konfiguration und
+erzeugt daraus den passenden Abschnitt – inklusive Rechtsgrundlage, erfassten Datenarten,
+Cookie-Aussage und Widerrufslink. So kann die Erklärung nicht in Widerspruch zu dem geraten,
+was tatsächlich eingebunden ist. Die gelb markierten Stellen musst du trotzdem ergänzen
+(Anbieteranschrift, Serverstandort, Auftragsverarbeitungsvertrag).
+
+#### Affiliate-Klicks messen
+
+`trackAffiliateClicks: true` erfasst jeden Klick auf einen Partnerlink als Ereignis mit
+Ziel-Shop, Quellseite und Art des Elements (Empfehlungsbox oder Textlink). **Für eine
+Affiliate-Seite ist das die wichtigere Kennzahl als Seitenaufrufe** – sie zeigt, welche
+Artikel tatsächlich zum Shop führen. Erfasst werden dabei keine personenbezogenen Daten.
+
+Eigene Ereignisse kannst du überall auslösen:
+
+```js
+window.F54track('Newsletter-Anmeldung', { quelle: 'Sidebar' });
+```
+
+#### Was das Einwilligungsbanner tut
+
+Nur aktiv bei `requiresConsent: true`. Das Analyse-Skript wird dann **erst nach der
+Zustimmung geladen** – vorher gibt es keine Verbindung zum Anbieter. „Ablehnen" und
+„Einverstanden" sind bewusst gleich gewichtet; ein optisch benachteiligtes „Ablehnen" wäre
+rechtlich angreifbar. Die Entscheidung wird lokal gespeichert und lässt sich über den
+Widerrufslink in der Datenschutzerklärung zurücksetzen.
+
+### 6. Rechtstexte
 
 `src/pages/impressum.js` und `src/pages/datenschutz.js` müssen mit echten Daten gefüllt
 und **anwaltlich geprüft** werden. Die CSS-Klasse `.ph` markiert auszufüllende Stellen gelb.

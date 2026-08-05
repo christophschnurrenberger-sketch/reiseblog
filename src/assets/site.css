@@ -804,6 +804,29 @@ button { cursor: pointer; }
 }
 .glossary-nav a:hover { background: var(--c-green); border-color: var(--c-green); color: #fff; }
 
+/* Einwilligungsbanner ---------------------------------------------------- */
+.consent {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+  background: var(--c-paper); border-top: 3px solid var(--c-green);
+  box-shadow: 0 -8px 30px rgba(22, 38, 28, .16);
+}
+.consent[hidden] { display: none; }
+.consent-inner {
+  display: flex; align-items: center; gap: 2rem;
+  max-width: var(--wrap); margin: 0 auto; padding: 1.1rem 24px;
+}
+.consent-copy { min-width: 0; }
+.consent-title { color: var(--c-ink); font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin-bottom: .3rem; }
+.consent-text { color: var(--c-body); font-size: .88rem; line-height: 1.55; max-width: 70ch; }
+.consent-actions { display: flex; gap: .6rem; flex: 0 0 auto; }
+/* Beide Schaltflächen bewusst gleich gewichtet – ein optisch
+   benachteiligtes „Ablehnen“ wäre rechtlich angreifbar. */
+.consent-actions .btn { min-width: 8.5rem; }
+@media (max-width: 780px) {
+  .consent-inner { flex-direction: column; align-items: stretch; gap: 1rem; padding: 1rem 20px; }
+  .consent-actions .btn { flex: 1; min-width: 0; }
+}
+
 /* Rechtstexte ------------------------------------------------------------ */
 .legal .prose { max-width: 66ch; }
 .ph { padding: 0 .2rem; background: #FFF3CD; border-bottom: 1px dashed #C8A227; font-style: normal; }

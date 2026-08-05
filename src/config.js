@@ -65,6 +65,69 @@ function absoluteUrl(href) {
 }
 
 /**
+ * Reichweitenmessung.
+ *
+ * WICHTIG: Die Wahl hier veraendert automatisch auch die
+ * Datenschutzerklaerung. Sie beschreibt dann genau den Dienst, der
+ * tatsaechlich eingebunden ist – so kann sie nicht unbemerkt falsch werden.
+ *
+ * provider:
+ *   'none'      Kein Tracking. Vorgabe. Die Seite macht dann keine einzige
+ *               externe Anfrage und braucht kein Einwilligungsbanner.
+ *
+ *   'plausible' Cookiefrei, keine personenbezogenen Daten, EU-Hosting.
+ *               Laeuft nach ueberwiegender Auffassung ohne Banner –
+ *               siehe Hinweis in der README.
+ *
+ *   'matomo'    Selbst gehostet oder Cloud. Ohne Cookies und mit
+ *               anonymisierter IP ebenfalls meist bannerfrei betreibbar.
+ *
+ *   'ga4'       Google Analytics 4. Braucht in Deutschland zwingend eine
+ *               Einwilligung, also ein Banner.
+ */
+const analytics = {
+  provider: 'none',
+
+  // Nur bei 'plausible'
+  plausible: {
+    // Deine Domain, so wie im Plausible-Konto eingetragen
+    domain: 'deine-domain.de',
+    // Bei Selbsthosting die eigene Adresse eintragen
+    scriptUrl: 'https://plausible.io/js/script.outbound-links.js',
+  },
+
+  // Nur bei 'matomo'
+  matomo: {
+    // Mit abschliessendem Slash, z. B. 'https://analytics.deine-domain.de/'
+    url: 'BITTE_MATOMO_URL_EINTRAGEN',
+    siteId: '1',
+    // Empfohlen: beides an, dann laeuft Matomo in der Regel bannerfrei
+    disableCookies: true,
+    anonymizeIp: true,
+  },
+
+  // Nur bei 'ga4'
+  ga4: {
+    measurementId: 'G-XXXXXXXXXX',
+  },
+
+  /**
+   * Braucht der gewaehlte Dienst eine vorherige Einwilligung?
+   * Bei true erscheint ein Banner, und das Skript wird erst nach
+   * Zustimmung geladen. Bei 'ga4' muss dieser Wert true sein.
+   */
+  requiresConsent: false,
+
+  /**
+   * Klicks auf Partnerlinks als Ereignis erfassen.
+   * Fuer eine Affiliate-Seite die wichtigste Kennzahl ueberhaupt:
+   * Sie zeigt, welche Artikel und welche Empfehlungsboxen tatsaechlich
+   * zum Shop fuehren. Funktioniert mit allen drei Anbietern.
+   */
+  trackAffiliateClicks: true,
+};
+
+/**
  * Newsletter-Anbindung.
  *
  * Die Seite ist rein statisch. Der Formular-Endpunkt muss auf einen
@@ -129,4 +192,4 @@ const affiliates = {
     'Alle mit einem Sternchen (*) gekennzeichneten Links sind Provisions- bzw. Partnerlinks. Wenn du über einen solchen Link etwas kaufst, erhält Fairway54 eine Vergütung vom jeweiligen Händler. Der Preis für dich bleibt exakt gleich. Preise und Verfügbarkeiten können sich jederzeit ändern – maßgeblich ist immer die Anzeige im Shop zum Zeitpunkt des Kaufs.',
 };
 
-module.exports = { site, deploy, newsletter, affiliates, absoluteUrl };
+module.exports = { site, deploy, analytics, newsletter, affiliates, absoluteUrl };

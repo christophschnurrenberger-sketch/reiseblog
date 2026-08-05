@@ -1,6 +1,11 @@
 'use strict';
 
 const { pageHero, section, h2, h3, callout, toc } = require('../components');
+const { analytics } = require('../config');
+
+const TRACKING_AKTIV = analytics.provider !== 'none';
+// Mit Reichweitenmessung verschieben sich alle nachfolgenden Nummern um eins.
+const OFF = TRACKING_AKTIV ? 1 : 0;
 
 const SECTIONS = [
   { id: 'verantwortlicher', label: 'Verantwortlicher' },
@@ -8,6 +13,7 @@ const SECTIONS = [
   { id: 'hosting', label: 'Hosting und Server-Logfiles' },
   { id: 'newsletter', label: 'Newsletter' },
   { id: 'affiliate', label: 'Partner- und Affiliate-Links' },
+  ...(TRACKING_AKTIV ? [{ id: 'reichweitenmessung', label: 'Reichweitenmessung' }] : []),
   { id: 'tools', label: 'Rechner und Werkzeuge' },
   { id: 'cookies', label: 'Cookies und lokale Speicherung' },
   { id: 'kontakt', label: 'Kontaktaufnahme' },
@@ -15,6 +21,133 @@ const SECTIONS = [
   { id: 'dauer', label: 'Speicherdauer' },
   { id: 'aenderungen', label: 'Änderungen' },
 ];
+
+/**
+ * Abschnitt zur Reichweitenmessung.
+ *
+ * Wird ausschliesslich aus der Konfiguration erzeugt. Dadurch kann die
+ * Datenschutzerklaerung nicht in Widerspruch zu dem geraten, was auf der
+ * Seite tatsaechlich eingebunden ist.
+ */
+function abschnittReichweitenmessung() {
+  if (!TRACKING_AKTIV) return '';
+
+  const rechtsgrundlage = analytics.requiresConsent
+    ? `<p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) sowie
+       § 25 Abs. 1 TDDDG. Die Verarbeitung findet ausschließlich statt, nachdem du im
+       Einwilligungsbanner zugestimmt hast. Ohne Zustimmung wird das Analyse-Skript
+       gar nicht erst geladen.</p>
+       <p>Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen:
+       <a href="#" data-consent-reset>Einwilligung widerrufen und Auswahl zurücksetzen</a>.
+       <span data-consent-note hidden>Deine Auswahl wurde zurückgesetzt.</span></p>`
+    : `<p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes
+       Interesse liegt in der statistischen Auswertung des Nutzungsverhaltens zur
+       Verbesserung der Inhalte. Da keine Cookies gesetzt und keine personenbezogenen
+       Daten gespeichert werden, ist nach überwiegender Auffassung keine Einwilligung
+       nach § 25 TDDDG erforderlich.</p>`;
+
+  const dienste = {
+    plausible: `<h3 id="rw-dienst">Eingesetzter Dienst: Plausible Analytics</h3>
+      <p>
+        Wir nutzen Plausible Analytics zur Reichweitenmessung. Plausible arbeitet
+        <strong>ohne Cookies</strong> und speichert nach Angaben des Anbieters keine
+        personenbezogenen Daten. Es werden keine geräteübergreifenden Profile gebildet und
+        keine Daten an Dritte weitergegeben.
+      </p>
+      <p>Erfasst werden insbesondere:</p>
+      <ul>
+        <li>aufgerufene Seite und Verweildauer</li>
+        <li>Verweisquelle (Referrer)</li>
+        <li>Gerätetyp, Browser und Betriebssystem in gruppierter Form</li>
+        <li>Land, abgeleitet aus der IP-Adresse – die IP-Adresse selbst wird nicht gespeichert</li>
+        <li>Klicks auf ausgehende Partnerlinks (siehe Abschnitt „Partner- und Affiliate-Links“)</li>
+      </ul>
+      <p>
+        Die Domain, für die gemessen wird, lautet <span class="ph">${analytics.plausible.domain}</span>.
+        <span class="ph">Ergänze hier den vollständigen Namen und die Anschrift des Anbieters
+        sowie einen Link auf dessen Datenschutzhinweise. Falls du Plausible selbst hostest,
+        beschreibe das stattdessen und nenne den Serverstandort.</span>
+      </p>`,
+
+    matomo: `<h3 id="rw-dienst">Eingesetzter Dienst: Matomo</h3>
+      <p>
+        Wir nutzen Matomo zur Reichweitenmessung.
+        ${analytics.matomo.disableCookies
+          ? 'Matomo ist bei uns so konfiguriert, dass <strong>keine Cookies</strong> gesetzt werden.'
+          : 'Matomo setzt Cookies zur Wiedererkennung von Sitzungen.'}
+        ${analytics.matomo.anonymizeIp
+          ? 'IP-Adressen werden gekürzt verarbeitet, sodass kein Personenbezug hergestellt werden kann.'
+          : ''}
+      </p>
+      <p>Erfasst werden insbesondere:</p>
+      <ul>
+        <li>aufgerufene Seiten und Verweildauer</li>
+        <li>Verweisquelle (Referrer)</li>
+        <li>Gerätetyp, Browser, Bildschirmauflösung und Betriebssystem</li>
+        <li>gekürzte IP-Adresse zur groben geografischen Einordnung</li>
+        <li>Klicks auf ausgehende Partnerlinks</li>
+      </ul>
+      <p>
+        <span class="ph">Trage hier ein, ob Matomo auf einem eigenen Server oder in der
+        Matomo Cloud betrieben wird. Beim Eigenbetrieb: Serverstandort nennen. Bei der
+        Cloud: Anbieter, Anschrift und Auftragsverarbeitungsvertrag angeben.</span>
+      </p>`,
+
+    ga4: `<h3 id="rw-dienst">Eingesetzter Dienst: Google Analytics 4</h3>
+      <p>
+        Wir nutzen Google Analytics 4 zur Reichweitenmessung. Der Dienst setzt Cookies und
+        verarbeitet Nutzungsdaten. Dabei kann es zu einer <strong>Übermittlung
+        personenbezogener Daten in die USA</strong> kommen.
+      </p>
+      <p>Erfasst werden insbesondere:</p>
+      <ul>
+        <li>aufgerufene Seiten, Verweildauer und Interaktionen</li>
+        <li>Verweisquelle und Kampagnenparameter</li>
+        <li>Gerätetyp, Browser, Betriebssystem, ungefährer Standort</li>
+        <li>gekürzte IP-Adresse</li>
+        <li>Klicks auf ausgehende Partnerlinks</li>
+      </ul>
+      <p>
+        <span class="ph">Ergänze hier: Anbieter mit vollständiger Anschrift, Verweis auf die
+        Datenschutzhinweise von Google, die Grundlage der Drittlandübermittlung
+        (EU-US Data Privacy Framework bzw. Standardvertragsklauseln), die konfigurierte
+        Speicherdauer sowie einen Hinweis auf das Browser-Add-on zur Deaktivierung.</span>
+      </p>
+      <p>
+        <strong>Hinweis:</strong> Der Einsatz von Google Analytics ist in Deutschland nur mit
+        vorheriger, ausdrücklicher Einwilligung zulässig. Ohne Zustimmung im Banner wird
+        kein Skript geladen und keine Verbindung zu Google hergestellt.
+      </p>`,
+  };
+
+  return `
+${h2('6. Reichweitenmessung', 'reichweitenmessung')}
+${dienste[analytics.provider] || ''}
+${rechtsgrundlage}
+${
+  analytics.trackAffiliateClicks
+    ? `<h3 id="rw-klicks">Erfassung von Klicks auf Partnerlinks</h3>
+       <p>
+         Klickst du auf einen mit Sternchen gekennzeichneten Partnerlink, wird ein anonymes
+         Ereignis erfasst: der Ziel-Shop, die Seite, von der aus geklickt wurde, und die Art
+         des Elements. <strong>Es werden dabei keine personenbezogenen Daten erhoben</strong>,
+         und es findet keine Zuordnung zu einer Person statt. Die Auswertung dient
+         ausschließlich der Frage, welche Inhalte für Leserinnen und Leser nützlich sind.
+       </p>`
+    : ''
+}
+${callout(
+  'Widerspruch und Do Not Track',
+  `<p>Unabhängig von der oben beschriebenen Rechtsgrundlage kannst du der Reichweitenmessung
+   jederzeit widersprechen. Sendet dein Browser ein „Do Not Track“- bzw.
+   „Global Privacy Control“-Signal, respektieren wir das${
+     analytics.provider === 'matomo' && analytics.matomo.anonymizeIp ? ' – Matomo ist entsprechend konfiguriert' : ''
+   }. Zusätzlich verhindern gängige Inhaltsblocker die Messung vollständig; die Website
+   funktioniert dadurch unverändert.</p>`,
+  'info'
+)}
+`;
+}
 
 const content = `
 ${callout(
@@ -45,10 +178,20 @@ ${h2('2. Überblick der Verarbeitungen', 'ueberblick')}
   <li><strong>Newsletter-Anmeldung:</strong> E-Mail-Adresse und optional Vorname</li>
   <li><strong>Kontaktaufnahme per E-Mail:</strong> die von dir übermittelten Angaben</li>
   <li><strong>Klick auf einen Partnerlink:</strong> Weiterleitung an den jeweiligen Händler bzw. das Affiliate-Netzwerk</li>
+  ${TRACKING_AKTIV ? '<li><strong>Reichweitenmessung:</strong> anonyme Nutzungsstatistik (siehe Abschnitt 6)</li>' : ''}
 </ul>
 ${callout(
   'Was diese Website nicht tut',
-  '<p>Die Inhaltsseiten binden <strong>keine externen Schriften, keine CDN-Skripte und keine Analyse- oder Trackingdienste</strong> ein. Es findet kein serverseitiges Tracking deines Verhaltens statt, und es werden keine Profile gebildet. Sämtliche Berechnungen der bereitgestellten Rechner laufen ausschließlich in deinem Browser.</p>',
+  TRACKING_AKTIV
+    ? `<p>Die Inhaltsseiten binden <strong>keine externen Schriften und keine CDN-Skripte</strong> ein.
+       Es werden keine geräteübergreifenden Profile gebildet und keine Daten zu Werbezwecken an Dritte
+       weitergegeben. Sämtliche Berechnungen der bereitgestellten Rechner laufen ausschließlich in
+       deinem Browser. Zur Reichweitenmessung ist ein Dienst eingebunden – welcher und mit welchen
+       Daten, steht in Abschnitt 6.</p>`
+    : `<p>Die Inhaltsseiten binden <strong>keine externen Schriften, keine CDN-Skripte und keine
+       Analyse- oder Trackingdienste</strong> ein. Es findet kein serverseitiges Tracking deines
+       Verhaltens statt, und es werden keine Profile gebildet. Sämtliche Berechnungen der
+       bereitgestellten Rechner laufen ausschließlich in deinem Browser.</p>`,
   'info'
 )}
 
@@ -140,7 +283,9 @@ ${h2('5. Partner- und Affiliate-Links', 'affiliate')}
   Details zum Modell stehen im <a href="/affiliate-hinweis.html">Affiliate-Hinweis</a>.
 </p>
 
-${h2('6. Rechner und Werkzeuge', 'tools')}
+${abschnittReichweitenmessung()}
+
+${h2(`${6 + OFF}. Rechner und Werkzeuge`, 'tools')}
 <p>
   Der Schläger-Finder und der Stableford-Rechner verarbeiten deine Eingaben ausschließlich lokal in
   deinem Browser mittels JavaScript. Es werden <strong>keine Eingaben an einen Server übertragen</strong>,
@@ -148,22 +293,42 @@ ${h2('6. Rechner und Werkzeuge', 'tools')}
   gelöscht.
 </p>
 
-${h2('7. Cookies und lokale Speicherung', 'cookies')}
-<p>
+${h2(`${7 + OFF}. Cookies und lokale Speicherung`, 'cookies')}
+${
+  !TRACKING_AKTIV
+    ? `<p>
   Diese Website setzt <strong>keine eigenen Cookies</strong> und nutzt weder Local Storage noch Session
   Storage zur Speicherung personenbezogener Daten. Ein Cookie-Banner ist deshalb nicht erforderlich.
+</p>`
+    : analytics.requiresConsent
+      ? `<p>
+  Diese Website speichert genau einen Wert lokal in deinem Browser: <strong>deine Entscheidung im
+  Einwilligungsbanner</strong>. Sie wird im Local Storage abgelegt, damit du nicht bei jedem Aufruf
+  erneut gefragt wirst. Dieser Wert enthält keine personenbezogenen Daten und wird nicht übertragen.
+  Er gilt nach § 25 Abs. 2 TDDDG als unbedingt erforderlich und benötigt daher selbst keine Einwilligung.
 </p>
+<p>
+  Weitere Cookies oder Speichervorgänge finden nur statt, wenn du der Reichweitenmessung zugestimmt
+  hast – siehe Abschnitt 6.
+</p>`
+      : `<p>
+  Diese Website setzt <strong>keine eigenen Cookies</strong>. Auch die eingesetzte Reichweitenmessung
+  arbeitet cookiefrei; es werden weder Local Storage noch Session Storage zur Wiedererkennung genutzt.
+  Ein Einwilligungsbanner ist deshalb nach überwiegender Auffassung nicht erforderlich – Einzelheiten
+  stehen in Abschnitt 6.
+</p>`
+}
 <p>
   Cookies können ausschließlich beim Zielanbieter gesetzt werden, nachdem du einen Partnerlink angeklickt
   hast und dessen Website aufgerufen wurde – also außerhalb dieser Website.
 </p>
 <p>
-  <span class="ph">Falls du später Analyse-Werkzeuge, eingebettete Videos, Karten oder Schriftarten von
-  Drittanbietern einbindest, musst du diesen Abschnitt anpassen und in aller Regel eine
-  Einwilligungslösung nach § 25 TDDDG einsetzen.</span>
+  <span class="ph">Falls du später eingebettete Videos, Karten oder Schriftarten von Drittanbietern
+  einbindest, musst du diesen Abschnitt anpassen und in aller Regel eine Einwilligungslösung nach
+  § 25 TDDDG einsetzen.</span>
 </p>
 
-${h2('8. Kontaktaufnahme', 'kontakt')}
+${h2(`${8 + OFF}. Kontaktaufnahme`, 'kontakt')}
 <p>
   Wenn du uns per E-Mail kontaktierst, verarbeiten wir die von dir übermittelten Daten (E-Mail-Adresse,
   Name, Inhalt der Nachricht), um deine Anfrage zu bearbeiten.
@@ -173,7 +338,7 @@ ${h2('8. Kontaktaufnahme', 'kontakt')}
   Art. 6 Abs. 1 lit. b DSGVO, sofern die Anfrage der Anbahnung oder Erfüllung eines Vertrags dient.
 </p>
 
-${h2('9. Deine Rechte', 'rechte')}
+${h2(`${9 + OFF}. Deine Rechte`, 'rechte')}
 <p>Als betroffene Person stehen dir folgende Rechte zu:</p>
 <ul>
   <li><strong>Auskunft</strong> über die zu deiner Person verarbeiteten Daten (Art. 15 DSGVO)</li>
@@ -194,7 +359,7 @@ ${h2('9. Deine Rechte', 'rechte')}
   <span class="ph">zuständige Landesdatenschutzbehörde nach Sitz eintragen</span>.
 </p>
 
-${h2('10. Speicherdauer', 'dauer')}
+${h2(`${10 + OFF}. Speicherdauer`, 'dauer')}
 <ul>
   <li><strong>Server-Logfiles:</strong> <span class="ph">Speicherdauer des Hosting-Anbieters eintragen, üblich sind 7 bis 30 Tage</span></li>
   <li><strong>Newsletter-Daten:</strong> bis zum Widerruf der Einwilligung</li>
@@ -202,7 +367,7 @@ ${h2('10. Speicherdauer', 'dauer')}
   <li><strong>E-Mail-Anfragen:</strong> bis zur abschließenden Bearbeitung, sofern keine gesetzlichen Aufbewahrungspflichten bestehen</li>
 </ul>
 
-${h2('11. Änderungen dieser Datenschutzerklärung', 'aenderungen')}
+${h2(`${11 + OFF}. Änderungen dieser Datenschutzerklärung`, 'aenderungen')}
 <p>
   Wir passen diese Datenschutzerklärung an, sobald sich die zugrunde liegenden Verarbeitungen oder die
   Rechtslage ändern. Es gilt jeweils die auf dieser Seite veröffentlichte Fassung.

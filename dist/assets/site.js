@@ -7,6 +7,156 @@
   'use strict';
 
   var CFG = window.F54 || {};
+  var ANA = CFG.analytics || { provider: 'none' };
+
+  /* ================================================================== *
+   * Reichweitenmessung
+   *
+   * Drei Bausteine:
+   *   1. Einwilligung verwalten (nur wenn der Dienst sie verlangt)
+   *   2. Analyse-Skript nachladen
+   *   3. Ereignisse melden – vor allem Klicks auf Partnerlinks
+   * ================================================================== */
+
+  var CONSENT_KEY = 'f54-consent';
+
+  function consentState() {
+    try {
+      return localStorage.getItem(CONSENT_KEY);
+    } catch (e) {
+      return null; // Privater Modus o. Ä. – dann gilt: keine Einwilligung
+    }
+  }
+
+  function setConsent(value) {
+    try {
+      localStorage.setItem(CONSENT_KEY, value);
+    } catch (e) {
+      /* Speichern nicht möglich – Entscheidung gilt dann nur für diesen Aufruf */
+    }
+  }
+
+  /** Lädt das Analyse-Skript des konfigurierten Anbieters nach. */
+  function loadAnalytics() {
+    if (window.__f54AnalyticsLoaded) return;
+    window.__f54AnalyticsLoaded = true;
+
+    var s;
+    if (ANA.provider === 'plausible' && ANA.plausible) {
+      s = document.createElement('script');
+      s.defer = true;
+      s.setAttribute('data-domain', ANA.plausible.domain);
+      s.src = ANA.plausible.scriptUrl;
+      document.head.appendChild(s);
+      return;
+    }
+
+    if (ANA.provider === 'matomo' && ANA.matomo) {
+      var base = ANA.matomo.url;
+      window._paq = window._paq || [];
+      if (ANA.matomo.disableCookies) window._paq.push(['disableCookies']);
+      window._paq.push(['trackPageView']);
+      window._paq.push(['enableLinkTracking']);
+      window._paq.push(['setTrackerUrl', base + 'matomo.php']);
+      window._paq.push(['setSiteId', String(ANA.matomo.siteId)]);
+      s = document.createElement('script');
+      s.async = true;
+      s.src = base + 'matomo.js';
+      document.head.appendChild(s);
+      return;
+    }
+
+    if (ANA.provider === 'ga4' && ANA.ga4) {
+      var id = ANA.ga4.measurementId;
+      s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', id, { anonymize_ip: true });
+    }
+  }
+
+  /**
+   * Meldet ein Ereignis an den konfigurierten Anbieter.
+   * Ist keiner aktiv oder fehlt die Einwilligung, passiert schlicht nichts.
+   */
+  function trackEvent(name, props) {
+    if (ANA.provider === 'none') return;
+    if (ANA.requiresConsent && consentState() !== 'allow') return;
+
+    try {
+      if (ANA.provider === 'plausible' && typeof window.plausible === 'function') {
+        window.plausible(name, { props: props || {} });
+      } else if (ANA.provider === 'matomo' && window._paq) {
+        window._paq.push(['trackEvent', 'Affiliate', name, (props && props.ziel) || '']);
+      } else if (ANA.provider === 'ga4' && typeof window.gtag === 'function') {
+        window.gtag('event', name.replace(/\s+/g, '_').toLowerCase(), props || {});
+      }
+    } catch (e) {
+      /* Messung darf die Seite nie stören */
+    }
+  }
+
+  /* Einwilligungsbanner ------------------------------------------------ */
+  var banner = document.getElementById('consent-banner');
+  if (ANA.provider !== 'none' && ANA.requiresConsent) {
+    var state = consentState();
+    if (state === 'allow') {
+      loadAnalytics();
+    } else if (state !== 'deny' && banner) {
+      banner.hidden = false;
+    }
+
+    if (banner) {
+      banner.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-consent]');
+        if (!button) return;
+        var choice = button.getAttribute('data-consent');
+        setConsent(choice);
+        banner.hidden = true;
+        if (choice === 'allow') loadAnalytics();
+      });
+    }
+  }
+
+  /**
+   * Widerruf: Ein Link mit data-consent-reset (in der Datenschutzerklärung)
+   * setzt die Entscheidung zurück und zeigt das Banner erneut.
+   */
+  document.addEventListener('click', function (event) {
+    var reset = event.target.closest('[data-consent-reset]');
+    if (!reset) return;
+    event.preventDefault();
+    try { localStorage.removeItem(CONSENT_KEY); } catch (e) { /* egal */ }
+    var note = reset.parentNode.querySelector('[data-consent-note]');
+    if (note) note.hidden = false;
+    if (banner) banner.hidden = false;
+  });
+
+  /* Klicks auf Partnerlinks -------------------------------------------- */
+  if (ANA.trackAffiliateClicks) {
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest('a[rel~="sponsored"]');
+      if (!link) return;
+
+      // Welcher Shop, von welcher Seite, aus welchem Block?
+      var host = '';
+      try { host = new URL(link.href, location.href).hostname.replace(/^www\./, ''); } catch (e) { /* egal */ }
+      var block = link.closest('.pick') ? 'Empfehlungsbox' : 'Textlink';
+
+      trackEvent('Partnerlink', {
+        ziel: host,
+        seite: location.pathname,
+        block: block,
+      });
+    });
+  }
+
+  // Für eigene Ereignisse von außen verfügbar machen.
+  window.F54track = trackEvent;
 
   /* ------------------------------------------------------------------ *
    * Kopfzeile: Schatten beim Scrollen

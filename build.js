@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { site, deploy, newsletter, affiliates, absoluteUrl } = require('./src/config');
+const { site, deploy, analytics, newsletter, affiliates, absoluteUrl } = require('./src/config');
 const { nav, allContentPages, siblings } = require('./src/nav');
 const { renderPage } = require('./src/layout');
 const { pager } = require('./src/components');
@@ -289,6 +289,14 @@ window.F54 = ${JSON.stringify(
       site: { name: site.name, origin: site.origin },
       newsletter: { action: newsletter.action, leadMagnet: newsletter.leadMagnet },
       affiliates: { enabled: affiliates.enabled },
+      analytics: {
+        provider: analytics.provider,
+        requiresConsent: analytics.requiresConsent,
+        trackAffiliateClicks: analytics.trackAffiliateClicks,
+        plausible: analytics.plausible,
+        matomo: analytics.matomo,
+        ga4: analytics.ga4,
+      },
     },
     null,
     2

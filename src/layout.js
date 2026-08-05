@@ -1,6 +1,6 @@
 'use strict';
 
-const { site, affiliates, absoluteUrl } = require('./config');
+const { site, affiliates, analytics, absoluteUrl } = require('./config');
 const { nav, legalNav, sectionFor } = require('./nav');
 const { icon, esc } = require('./components');
 
@@ -174,6 +174,71 @@ function breadcrumbs(page) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Reichweitenmessung
+ * ------------------------------------------------------------------ */
+
+/**
+ * Liefert das Analyse-Skript.
+ *
+ * Ist eine Einwilligung erforderlich, wird hier nichts eingebunden – das
+ * Laden uebernimmt dann site.js, sobald zugestimmt wurde. Andernfalls
+ * kommt das Skript direkt in die Seite.
+ */
+function analyticsTag() {
+  if (analytics.provider === 'none' || analytics.requiresConsent) return '';
+
+  if (analytics.provider === 'plausible') {
+    const p = analytics.plausible;
+    return `<script defer data-domain="${esc(p.domain)}" src="${esc(p.scriptUrl)}"></script>`;
+  }
+
+  if (analytics.provider === 'matomo') {
+    const m = analytics.matomo;
+    return `<script>
+    var _paq = window._paq = window._paq || [];
+    ${m.disableCookies ? "_paq.push(['disableCookies']);" : ''}
+    ${m.anonymizeIp ? "_paq.push(['setDoNotTrack', true]);" : ''}
+    _paq.push(['trackPageView']);
+    _paq.push(['enableLinkTracking']);
+    (function () {
+      var u = ${JSON.stringify(m.url)};
+      _paq.push(['setTrackerUrl', u + 'matomo.php']);
+      _paq.push(['setSiteId', ${JSON.stringify(String(m.siteId))}]);
+      var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
+      g.async = true; g.src = u + 'matomo.js'; s.parentNode.insertBefore(g, s);
+    })();
+  </script>`;
+  }
+
+  // GA4 ohne Einwilligung waere in Deutschland unzulaessig – deshalb nur
+  // ueber den Einwilligungsweg, nie direkt.
+  return '';
+}
+
+/** Einwilligungsbanner – nur wenn der gewaehlte Dienst es verlangt. */
+function consentBanner() {
+  if (analytics.provider === 'none' || !analytics.requiresConsent) return '';
+
+  return `<div class="consent" id="consent-banner" role="dialog" aria-modal="false"
+     aria-labelledby="consent-title" aria-describedby="consent-text" hidden>
+  <div class="consent-inner">
+    <div class="consent-copy">
+      <p class="consent-title" id="consent-title">Dürfen wir messen, welche Artikel gelesen werden?</p>
+      <p class="consent-text" id="consent-text">
+        Wir würden gern eine anonyme Reichweitenmessung einsetzen, um zu sehen, welche Themen
+        gebraucht werden. Ohne deine Zustimmung passiert das nicht – die Seite funktioniert
+        vollständig ohne. Details stehen in der <a href="/datenschutz.html">Datenschutzerklärung</a>.
+      </p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="btn btn--secondary" data-consent="deny">Ablehnen</button>
+      <button type="button" class="btn btn--primary" data-consent="allow">Einverstanden</button>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ------------------------------------------------------------------ *
  * Vollständiges Dokument
  * ------------------------------------------------------------------ */
 
@@ -243,6 +308,7 @@ function renderPage(page) {
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
   ${structuredHtml}
+  ${analyticsTag()}
 </head>
 <body class="${page.bodyClass || ''}">
 ${header(page.href)}
@@ -251,6 +317,7 @@ ${crumbs.html ? `<div class="wrap">${crumbs.html}</div>` : ''}
 ${page.body}
 </main>
 ${footer()}
+${consentBanner()}
 <script src="/assets/config.js"></script>
 <script src="/assets/site.js" defer></script>
 </body>
