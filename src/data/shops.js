@@ -53,6 +53,29 @@ const shops = {
   handtuch: amazon('golf handtuch karabiner'),
   regenschirm: amazon('golf regenschirm sturmfest'),
 
+  // Kaufberatung: Technik
+  laserEntfernungsmesser: amazon('golf laser entfernungsmesser slope'),
+  gpsEntfernungsmesser: amazon('golf gps entfernungsmesser handheld'),
+  golfuhr: amazon('golf gps uhr'),
+  golfuhrEinsteiger: amazon('golf gps uhr einsteiger'),
+  launchMonitor: amazon('golf launch monitor'),
+  launchMonitorRadar: amazon('golf launch monitor radar portable'),
+  abschlagmatte: amazon('golf abschlagmatte studio'),
+  simulatorNetz: amazon('golf simulator netz screen'),
+  beamerKurzdistanz: amazon('kurzdistanz beamer full hd'),
+
+  // Kaufberatung: Schläger
+  driverHoherLoft: amazon('golf driver 12 grad regular'),
+  eisenGameImprovement: amazon('golf eisensatz game improvement graphit'),
+  eisenHybrid: amazon('golf hybrid eisensatz'),
+  putterBlade: amazon('golf putter blade'),
+  putterMallet: amazon('golf putter mallet einsteiger'),
+  wedgeSet: amazon('golf wedge set 52 56'),
+
+  // Kaufberatung: Zubehör
+  trolleyElektro: amazon('elektro golf trolley'),
+  trolley4Rad: amazon('golf trolley 4 rad'),
+
   puttingmatte: amazon('putting matte indoor'),
   schlagnetz: amazon('golf abschlagnetz garten'),
   schwungtrainer: amazon('golf schwungtrainer'),

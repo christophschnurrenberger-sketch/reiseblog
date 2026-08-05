@@ -110,6 +110,93 @@ const nav = [
     ],
   },
   {
+    id: 'kaufberatung',
+    label: 'Kaufberatung',
+    href: '/kaufberatung/',
+    intro:
+      'Konkrete Kaufentscheidungen statt allgemeiner Grundlagen: welches Gerät, welcher Schläger, welche Klasse – und wann du das Geld besser in Trainerstunden steckst.',
+    children: [
+      {
+        href: '/kaufberatung/schlaeger-hcp-54.html',
+        label: 'Beste Golfschläger für HCP 54',
+        teaser: 'Was du im ersten Jahr wirklich brauchst – und was reine Geldverschwendung ist.',
+        group: 'Schläger',
+      },
+      {
+        href: '/kaufberatung/schlaeger-hcp-36.html',
+        label: 'Beste Schläger für HCP 36',
+        teaser: 'Der Punkt, an dem sich das Aufrüsten zum ersten Mal wirklich lohnt.',
+        group: 'Schläger',
+      },
+      {
+        href: '/kaufberatung/driver-anfaenger.html',
+        label: 'Driver für Anfänger',
+        teaser: 'Loft, Schaft, Kopfgröße – und warum der Driver zuletzt ins Bag kommt.',
+        group: 'Schläger',
+      },
+      {
+        href: '/kaufberatung/eisen-high-handicapper.html',
+        label: 'Beste Eisen für High Handicapper',
+        teaser: 'Game Improvement, Super Game Improvement, Hybrid-Eisen – die Unterschiede.',
+        group: 'Schläger',
+      },
+      {
+        href: '/kaufberatung/putter-anfaenger.html',
+        label: 'Welcher Putter für Anfänger?',
+        teaser: 'Blade oder Mallet, Länge, Gewicht – der meistgenutzte Schläger im Bag.',
+        group: 'Schläger',
+      },
+      {
+        href: '/kaufberatung/entfernungsmesser.html',
+        label: 'Bester Golf-Entfernungsmesser',
+        teaser: 'Laser oder GPS? Die Entscheidung fällt vor der Markenwahl.',
+        group: 'Technik',
+      },
+      {
+        href: '/kaufberatung/garmin-vs-bushnell.html',
+        label: 'Garmin vs. Bushnell',
+        teaser: 'Zwei Philosophien, nicht zwei Produkte – wer welche braucht.',
+        group: 'Technik',
+      },
+      {
+        href: '/kaufberatung/launch-monitor-unter-1000.html',
+        label: 'Launch Monitor unter 1.000 €',
+        teaser: 'Was die Geräte dieser Klasse messen – und was sie nur berechnen.',
+        group: 'Technik',
+      },
+      {
+        href: '/kaufberatung/garmin-r10-vs-rapsodo.html',
+        label: 'Garmin R10 vs. Rapsodo MLM2PRO',
+        teaser: 'Radar gegen Kamera-Radar-Kombination: Wo die Unterschiede zählen.',
+        group: 'Technik',
+      },
+      {
+        href: '/kaufberatung/golfsimulator-unter-5000.html',
+        label: 'Golfsimulator unter 5.000 €',
+        teaser: 'Vollständige Aufstellung aller Komponenten inklusive Platzbedarf.',
+        group: 'Technik',
+      },
+      {
+        href: '/kaufberatung/golfuhren.html',
+        label: 'Beste Golfuhren',
+        teaser: 'GPS am Handgelenk: Wann sie sich lohnt und wann die App reicht.',
+        group: 'Technik',
+      },
+      {
+        href: '/kaufberatung/trolleys.html',
+        label: 'Beste Golf-Trolleys',
+        teaser: 'Drei Räder, vier Räder, elektrisch – mit Break-even-Rechnung.',
+        group: 'Zubehör',
+      },
+      {
+        href: '/kaufberatung/golfbags.html',
+        label: 'Beste Golfbags',
+        teaser: 'Stand-, Cart- oder Pencilbag: Auswahl nach Gewicht und Fächern.',
+        group: 'Zubehör',
+      },
+    ],
+  },
+  {
     id: 'training',
     label: 'Technik & Training',
     href: '/training/',

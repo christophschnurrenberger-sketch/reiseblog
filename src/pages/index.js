@@ -64,7 +64,7 @@ const hero = `<section class="hero">
         <a class="btn btn--ghost" href="/ausruestung/erstausruestung-checkliste.html">Was brauche ich wirklich?</a>
       </div>
       <ul class="hero-facts">
-        <li><b>34</b> Artikel</li>
+        <li><b>${allContentPages().length}</b> Artikel</li>
         <li><b>94</b> Begriffe im Glossar</li>
         <li><b>2</b> kostenlose Rechner</li>
         <li><b>0 €</b> für alles</li>
@@ -164,6 +164,26 @@ ${section(
 
 ${ressort('einstieg', 3)}
 ${ressort('ausruestung', 3)}
+
+${section(
+  `${sectionHead('Kaufberatung', {
+    more: { href: '/kaufberatung/', label: 'Alle Kaufberatungen' },
+    sub: 'Konkrete Kaufentscheidungen statt allgemeiner Grundlagen – inklusive der Fälle, in denen die ehrliche Antwort „noch nicht kaufen“ lautet.',
+  })}
+  ${magazine(
+    [
+      '/kaufberatung/schlaeger-hcp-54.html',
+      '/kaufberatung/entfernungsmesser.html',
+      '/kaufberatung/garmin-r10-vs-rapsodo.html',
+      '/kaufberatung/golfsimulator-unter-5000.html',
+    ].map((href) => {
+      const a = art(href);
+      return teaser({ href, title: esc(a.title), dek: esc(a.dek), variant: 'standard' });
+    }),
+    4
+  )}`,
+  { tone: 'plain' }
+)}
 
 ${section(
   `${sectionHead('Technik &amp; Training', { more: { href: '/training/', label: 'Alle Artikel' } })}

@@ -398,6 +398,25 @@ function pickGrid(items, { columns = 3 } = {}) {
   return `<div class="pick-grid pick-grid--${columns}">${items.map((p) => pick(p)).join('')}</div>`;
 }
 
+/**
+ * Standardhinweis fuer Geraete- und Markenvergleiche.
+ *
+ * Wichtig fuer die Glaubwuerdigkeit der Seite: Wir behaupten nirgends,
+ * Produkte selbst getestet zu haben. Diese Box macht die Grundlage der
+ * Aussagen explizit und steht auf jeder Vergleichsseite weit oben.
+ */
+function methodNotice(extra) {
+  return callout(
+    'Woher diese Einschätzung stammt',
+    `<p>Wir betreiben kein eigenes Testlabor und behaupten nicht, diese Geräte gemessen zu haben.
+     Was hier steht, sind <strong>Auswahlkriterien und dokumentierte Unterschiede der Bauarten</strong> –
+     also die Fragen, die deine Entscheidung tatsächlich bestimmen. Technische Daten, Preise und
+     Abo-Bedingungen ändern sich laufend; prüfe sie vor dem Kauf beim Hersteller.
+     ${extra ? ` ${extra}` : ''}</p>`,
+    'info'
+  );
+}
+
 /** Kurzer Werbehinweis, direkt vor oder nach Empfehlungsblöcken. */
 function affNotice() {
   return `<p class="aff-notice">${esc(affiliates.disclosureShort)} <a href="/affiliate-hinweis.html">Mehr dazu</a></p>`;
@@ -518,6 +537,7 @@ module.exports = {
   affLink,
   affA,
   affNotice,
+  methodNotice,
   kicker,
   pageHero,
   section,

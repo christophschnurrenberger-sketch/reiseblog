@@ -225,6 +225,17 @@ button { cursor: pointer; }
   color: var(--c-green); font-size: .82rem; font-weight: 700;
 }
 .drop-links { padding: .5rem 0; display: grid; }
+/* Gruppenueberschriften in Dropdowns mit vielen Eintraegen */
+.drop-group { padding: .55rem 1.1rem .2rem; }
+.drop-group:not(:first-child) { margin-top: .3rem; border-top: 1px solid var(--c-line); padding-top: .65rem; }
+.drop-group-title {
+  color: var(--c-rust); font-size: .64rem; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+/* Bei vielen Eintraegen zweispaltig, damit das Menue nicht zu hoch wird */
+.drop--wide { width: min(860px, calc(100vw - 48px)); }
+.drop--wide .drop-links { grid-template-columns: 1fr 1fr; column-gap: .5rem; align-content: start; }
+.drop--wide .drop-group { grid-column: 1 / -1; }
 .drop-link {
   display: grid; gap: .1rem; padding: .5rem 1.1rem;
   border-left: 2px solid transparent;

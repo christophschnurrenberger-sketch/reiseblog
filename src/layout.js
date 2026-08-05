@@ -15,22 +15,42 @@ function buildNav(currentHref) {
     .map((sec) => {
       const isActive = activeSection && activeSection.id === sec.id;
       const panelId = `drop-${sec.id}`;
-      const links = sec.children
-        .map(
-          (child) => `<li>
+
+      const linkHtml = (child) => `<li>
             <a class="drop-link${child.href === currentHref ? ' is-current' : ''}" href="${esc(child.href)}">
               <span class="drop-link-label">${esc(child.label)}</span>
               <span class="drop-link-teaser">${esc(child.teaser)}</span>
             </a>
-          </li>`
-        )
-        .join('');
+          </li>`;
+
+      // Sind Gruppen hinterlegt, wird das Dropdown in beschriftete Bloecke
+      // geteilt – sonst bleibt es eine einfache Liste.
+      const hasGroups = sec.children.some((c) => c.group);
+      let links;
+      if (hasGroups) {
+        const groups = [];
+        sec.children.forEach((child) => {
+          const name = child.group || 'Weitere';
+          let bucket = groups.find((g) => g.name === name);
+          if (!bucket) groups.push((bucket = { name, items: [] }));
+          bucket.items.push(child);
+        });
+        links = groups
+          .map(
+            (g) =>
+              `<li class="drop-group"><p class="drop-group-title">${esc(g.name)}</p></li>` +
+              g.items.map(linkHtml).join('')
+          )
+          .join('');
+      } else {
+        links = sec.children.map(linkHtml).join('');
+      }
 
       return `<li class="nav-item has-drop${isActive ? ' is-active' : ''}">
         <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="${panelId}">
           ${esc(sec.label)}${icon('chevron', 'ico nav-caret')}
         </button>
-        <div class="drop" id="${panelId}" hidden>
+        <div class="drop${sec.children.length > 8 ? ' drop--wide' : ''}" id="${panelId}" hidden>
           <div class="drop-inner">
             <div class="drop-intro">
               <p class="drop-eyebrow">${esc(sec.label)}</p>

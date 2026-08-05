@@ -99,6 +99,21 @@ const PAGE_MODULES = [
   './src/pages/ausruestung/trainingshilfen',
   './src/pages/ausruestung/gebraucht-kaufen',
 
+  // Kaufberatung
+  './src/pages/kaufberatung/schlaeger-hcp-54',
+  './src/pages/kaufberatung/schlaeger-hcp-36',
+  './src/pages/kaufberatung/driver-anfaenger',
+  './src/pages/kaufberatung/eisen-high-handicapper',
+  './src/pages/kaufberatung/putter-anfaenger',
+  './src/pages/kaufberatung/entfernungsmesser',
+  './src/pages/kaufberatung/garmin-vs-bushnell',
+  './src/pages/kaufberatung/launch-monitor-unter-1000',
+  './src/pages/kaufberatung/garmin-r10-vs-rapsodo',
+  './src/pages/kaufberatung/golfsimulator-unter-5000',
+  './src/pages/kaufberatung/golfuhren',
+  './src/pages/kaufberatung/trolleys',
+  './src/pages/kaufberatung/golfbags',
+
   // Technik & Training
   './src/pages/training/grundlagen-griff-stand',
   './src/pages/training/golfschwung',

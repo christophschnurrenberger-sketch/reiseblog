@@ -26,6 +26,12 @@ ${callout(
   'tip'
 )}
 
+${callout(
+  'Dieser Artikel erklärt die Grundlagen',
+  '<p>Wenn du bereits weißt, welche Bauform du brauchst, und konkrete Kaufkriterien suchst, führen zwei eigene Kaufberatungen weiter: <a href="/kaufberatung/trolleys.html">Beste Golf-Trolleys</a> (3-Rad, 4-Rad, elektrisch, mit Kauf-Checkliste) und <a href="/kaufberatung/golfbags.html">Beste Golfbags</a> (Bauformen, Gewichtsgrenzen, Fächeraufteilung).</p>',
+  'info'
+)}
+
 ${h2('Die vier Bag-Typen', 'typen')}
 ${table({
   head: ['Typ', 'Gewicht', 'Schläger', 'Preis', 'Für wen'],
