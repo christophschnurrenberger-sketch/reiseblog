@@ -84,9 +84,19 @@ function absoluteUrl(href) {
  *
  *   'ga4'       Google Analytics 4. Braucht in Deutschland zwingend eine
  *               Einwilligung, also ein Banner.
+ *
+ *   'self'      Eigenes Backend auf deinem Webspace (src/backend/).
+ *               Kein Drittanbieter, keine Datenuebermittlung, keine Cookies,
+ *               kostenlos – und die Daten gehoeren dir. Braucht PHP.
  */
 const analytics = {
   provider: 'none',
+
+  // Nur bei 'self'
+  self: {
+    // Pfad zum Sammelpunkt, relativ zur Domainwurzel
+    endpoint: '/tracking/track.php',
+  },
 
   // Nur bei 'plausible'
   plausible: {

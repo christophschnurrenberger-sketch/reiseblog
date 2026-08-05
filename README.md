@@ -170,14 +170,60 @@ const analytics = {
 
 | Anbieter | Kosten | Banner nötig? | Anmerkung |
 |---|---|---|---|
+| **`self`** | **0 €** | in der Regel **nein** | **Eigenes Backend, braucht nur PHP – siehe unten** |
 | `plausible` | ~9 €/Monat, oder selbst gehostet | in der Regel **nein** | Cookiefrei, EU-Hosting, sehr einfach |
 | `matomo` | selbst gehostet kostenlos | in der Regel **nein** | Nur mit `disableCookies: true` |
 | `ga4` | kostenlos | **ja, zwingend** | US-Datenübermittlung, Banner kostet 30–60 % der Daten |
 | `none` | – | nein | Aktuelle Vorgabe |
 
-**Empfehlung für diese Seite:** `plausible` oder selbst gehostetes `matomo`. Ohne Banner
-bekommst du Daten von *allen* Besuchern; mit Banner verlierst du bei GA4 einen großen Teil –
-und hast zusätzlich eine Einwilligung zu verwalten.
+**Empfehlung für diese Seite:** `self`. Kein Drittanbieter, keine Datenübermittlung, kein
+laufender Preis, und die Daten gehören dir. Ohne Banner bekommst du Daten von *allen*
+Besuchern; mit GA4-Banner verlierst du 30–60 % und hast zusätzlich eine Einwilligung zu
+verwalten.
+
+#### Das eigene Backend (`provider: 'self'`)
+
+Liegt in `src/backend/` und wird beim Bauen nach `dist/tracking/` kopiert – **aber nur,
+wenn `provider: 'self'` gesetzt ist.** Es besteht aus drei PHP-Dateien ohne jede Abhängigkeit:
+
+| Datei | Zweck |
+|---|---|
+| `track.php` | Nimmt Ereignisse entgegen, schreibt sie in eine Monatsdatei |
+| `dashboard.php` | Passwortgeschützte Auswertung |
+| `config.php` | Datenordner, Passwort-Hash, erlaubte Domain, Aufbewahrung |
+
+**Einrichten in vier Schritten:**
+
+1. `provider: 'self'` in `src/config.js` setzen, `node build.js` ausführen
+2. `dist/` hochladen (der Ordner `tracking/` kommt mit)
+3. In `dist/tracking/config.php` deine Domain bei `erlaubte_herkunft` eintragen
+4. `https://deine-domain.de/tracking/dashboard.php` aufrufen – dort erzeugst du den
+   Passwort-Hash und trägst ihn in `config.php` ein
+
+**Wie der Datenschutz gelöst ist** – das ist der Teil, der es ohne Banner erlaubt:
+
+- **Keine Cookies**, nichts wird im Browser gespeichert
+- **Die IP-Adresse wird nicht gespeichert.** Sie fließt nur flüchtig in einen Hash ein
+- In den Hash geht ein **Zufallswert ein, der täglich neu erzeugt und dabei überschrieben
+  wird**. Der Wert des Vortags existiert danach nicht mehr – Besuche verschiedener Tage
+  lassen sich damit auch von dir nicht mehr verknüpfen
+- Vom Referrer wird **nur der Hostname** gespeichert, nie die volle URL. Suchbegriffe
+  landen also nicht in deinen Daten
+- Do-Not-Track und Global Privacy Control werden respektiert
+- Bots werden über den User-Agent herausgefiltert
+
+**Wie die Rohdaten geschützt sind:** doppelt. Eine `.htaccess` sperrt den Ordner auf Apache.
+Zusätzlich tragen die Datendateien die Endung `.php` und beginnen mit `<?php exit; ?>` –
+ruft sie jemand direkt auf, führt der Server sie aus und liefert nichts. Das schützt auch,
+wenn `.htaccess` ignoriert wird, etwa auf nginx. Noch sicherer: In `config.php` bei
+`datenordner` einen Pfad **oberhalb** des Web-Verzeichnisses eintragen.
+
+**Eigene Aufrufe ausschließen:** Ruf einmal `https://deine-domain.de/?f54_ignorieren=1` auf.
+Dieser Browser wird dann dauerhaft nicht mehr gezählt. Bei fester IP kannst du sie
+alternativ in `config.php` bei `eigene_ips` eintragen.
+
+**Grenzen:** Die Speicherung erfolgt als Textdatei pro Monat. Das ist bis etwa 200.000
+Ereignissen monatlich völlig unproblematisch. Darüber lohnt eine Umstellung auf SQLite.
 
 > **Kein Rechtsrat.** Ob eine cookiefreie Messung ohne Einwilligung zulässig ist, wird von
 > Aufsichtsbehörden überwiegend bejaht, ist aber nicht abschließend geklärt und hängt von der

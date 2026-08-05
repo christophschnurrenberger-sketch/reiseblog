@@ -296,6 +296,7 @@ window.F54 = ${JSON.stringify(
         plausible: analytics.plausible,
         matomo: analytics.matomo,
         ga4: analytics.ga4,
+        self: analytics.self,
       },
     },
     null,
@@ -323,6 +324,38 @@ function copyAssets() {
   }
 
   fs.writeFileSync(path.join(targetDir, 'config.js'), buildClientConfig(), 'utf8');
+}
+
+/**
+ * Kopiert das eigene Tracking-Backend – aber nur, wenn es auch genutzt wird.
+ * So landet kein PHP und schon gar keine Auswertungsseite auf dem Server,
+ * solange die Messung ausgeschaltet oder ein Drittanbieter gewaehlt ist.
+ */
+function copyBackend() {
+  if (analytics.provider !== 'self') return 0;
+
+  const src = path.join(__dirname, 'src', 'backend');
+  if (!fs.existsSync(src)) return 0;
+
+  const target = path.join(OUT, 'tracking');
+  fs.mkdirSync(target, { recursive: true });
+  const files = fs.readdirSync(src).filter((f) => f.endsWith('.php'));
+  files.forEach((f) => fs.copyFileSync(path.join(src, f), path.join(target, f)));
+
+  // Datenordner vorbereiten. Doppelter Schutz:
+  //   1. .htaccess sperrt den Zugriff auf Apache.
+  //   2. Die Datendateien tragen die Endung .php und beginnen mit einer
+  //      Abbruchzeile – sie liefern deshalb auch dann nichts aus, wenn die
+  //      .htaccess ignoriert wird (etwa auf nginx).
+  const data = path.join(target, '_messdaten');
+  fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(
+    path.join(data, '.htaccess'),
+    'Require all denied\n<IfModule !mod_authz_core.c>\n  Deny from all\n</IfModule>\n'
+  );
+  fs.writeFileSync(path.join(data, 'index.html'), '');
+
+  return files.length;
 }
 
 /** Zaehlt, wie viele Bildslots noch leer sind – erscheint in der Bauausgabe. */
@@ -407,6 +440,7 @@ function main() {
   );
 
   copyAssets();
+  const backendFiles = copyBackend();
   write('/sitemap.xml', buildSitemap(pages));
   write('/robots.txt', buildRobots());
   if (deploy.writeHtaccess) write('/.htaccess', buildHtaccess());
@@ -416,6 +450,11 @@ function main() {
   console.log(`  Rubriken: ${nav.length} · Inhaltsseiten: ${allContentPages().length}`);
   console.log(`  Ziel-URL: ${site.origin}${BASE}/`);
   console.log(`  Verlinkung: ${deploy.paths}${deploy.paths === 'relative' ? ' (läuft auch per Doppelklick)' : ''}`);
+  console.log(
+    `  Messung: ${analytics.provider}${
+      backendFiles ? ` · ${backendFiles} PHP-Dateien nach ${deploy.outDir}/tracking/ kopiert` : ''
+    }`
+  );
   const img = countMissingImages(pages);
   if (img.missing.length) {
     console.log(`\n  Bilder: ${img.total - img.missing.length} von ${img.total} Slots belegt.`);

@@ -36,10 +36,44 @@
     }
   }
 
+  /* Eigenes Backend ---------------------------------------------------- *
+   * Sendet Ereignisse per sendBeacon an den eigenen PHP-Endpunkt.
+   * sendBeacon laeuft im Hintergrund weiter, auch wenn die Seite gerade
+   * verlassen wird – wichtig, damit Klicks auf Partnerlinks nicht verloren
+   * gehen, weil der Browser sofort zum Shop wechselt.
+   */
+  function sendeSelbst(nutzdaten) {
+    if (!ANA.self || !ANA.self.endpoint) return;
+    // Ausschluss eigener Aufrufe, gesetzt über ?f54_ignorieren=1
+    try {
+      if (localStorage.getItem('f54-ignorieren') === '1') return;
+    } catch (e) { /* egal */ }
+
+    var koerper = JSON.stringify(nutzdaten);
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(ANA.self.endpoint, new Blob([koerper], { type: 'text/plain;charset=UTF-8' }));
+      } else {
+        fetch(ANA.self.endpoint, { method: 'POST', body: koerper, keepalive: true });
+      }
+    } catch (e) { /* Messung darf die Seite nie stören */ }
+  }
+
   /** Lädt das Analyse-Skript des konfigurierten Anbieters nach. */
   function loadAnalytics() {
     if (window.__f54AnalyticsLoaded) return;
     window.__f54AnalyticsLoaded = true;
+
+    // Eigenes Backend braucht kein Skript – der Seitenaufruf geht direkt raus.
+    if (ANA.provider === 'self') {
+      sendeSelbst({
+        typ: 'seitenaufruf',
+        pfad: location.pathname,
+        verweis: document.referrer || '',
+        breite: window.innerWidth || 0,
+      });
+      return;
+    }
 
     var s;
     if (ANA.provider === 'plausible' && ANA.plausible) {
@@ -88,7 +122,16 @@
     if (ANA.requiresConsent && consentState() !== 'allow') return;
 
     try {
-      if (ANA.provider === 'plausible' && typeof window.plausible === 'function') {
+      if (ANA.provider === 'self') {
+        sendeSelbst({
+          typ: name === 'Partnerlink' ? 'partnerlink' : 'ereignis',
+          pfad: location.pathname,
+          name: name,
+          ziel: (props && props.ziel) || '',
+          block: (props && props.block) || '',
+          wert: (props && props.quelle) || '',
+        });
+      } else if (ANA.provider === 'plausible' && typeof window.plausible === 'function') {
         window.plausible(name, { props: props || {} });
       } else if (ANA.provider === 'matomo' && window._paq) {
         window._paq.push(['trackEvent', 'Affiliate', name, (props && props.ziel) || '']);
@@ -98,6 +141,14 @@
     } catch (e) {
       /* Messung darf die Seite nie stören */
     }
+  }
+
+  /* Eigene Aufrufe dauerhaft ausschließen: ?f54_ignorieren=1 aufrufen ---- */
+  if (location.search.indexOf('f54_ignorieren=1') !== -1) {
+    try {
+      localStorage.setItem('f54-ignorieren', '1');
+      console.info('Fairway54: Aufrufe dieses Browsers werden nicht mehr gezählt.');
+    } catch (e) { /* egal */ }
   }
 
   /* Einwilligungsbanner ------------------------------------------------ */
@@ -120,6 +171,11 @@
         if (choice === 'allow') loadAnalytics();
       });
     }
+  } else if (ANA.provider === 'self') {
+    // Ohne Einwilligungspflicht: Seitenaufruf direkt melden. Die anderen
+    // Anbieter binden ihr Skript bereits im HTML-Kopf ein, das eigene
+    // Backend hat kein Skript und muss hier ausgelöst werden.
+    loadAnalytics();
   }
 
   /**

@@ -27,6 +27,9 @@ window.F54 = {
     },
     "ga4": {
       "measurementId": "G-XXXXXXXXXX"
+    },
+    "self": {
+      "endpoint": "/tracking/track.php"
     }
   }
 };

@@ -47,6 +47,45 @@ function abschnittReichweitenmessung() {
        nach § 25 TDDDG erforderlich.</p>`;
 
   const dienste = {
+    self: `<h3 id="rw-dienst">Eigene Messung ohne Drittanbieter</h3>
+      <p>
+        Die Reichweitenmessung läuft vollständig auf unserem eigenen Server. Es ist
+        <strong>kein Drittanbieter beteiligt</strong>, es werden keine Daten an andere
+        Unternehmen übermittelt, und die Daten verlassen den Server nicht.
+      </p>
+      <p>Erfasst werden ausschließlich:</p>
+      <ul>
+        <li>der Pfad der aufgerufenen Seite (ohne Parameter)</li>
+        <li>der Hostname der Verweisquelle – <strong>nicht</strong> die vollständige URL, damit keine Suchbegriffe gespeichert werden</li>
+        <li>eine Geräteklasse (mobil, Tablet, Desktop), abgeleitet aus der Fensterbreite</li>
+        <li>der Zeitpunkt des Aufrufs</li>
+        <li>Klicks auf ausgehende Partnerlinks mit Ziel-Shop und Quellseite</li>
+      </ul>
+      <h4>Wiedererkennung ohne Cookie und ohne IP-Speicherung</h4>
+      <p>
+        Um Seitenaufrufe von Besuchen unterscheiden zu können, wird ein Kennwert gebildet.
+        Dabei gilt:
+      </p>
+      <ul>
+        <li>Es werden <strong>keine Cookies</strong> gesetzt und nichts im Browser gespeichert.</li>
+        <li>Die <strong>IP-Adresse wird nicht gespeichert</strong>. Sie fließt lediglich flüchtig
+            in die Berechnung eines Hashwerts ein und wird danach verworfen.</li>
+        <li>In den Hash geht zusätzlich ein <strong>Zufallswert ein, der täglich neu erzeugt und
+            dabei überschrieben wird</strong>. Der Wert des Vortags existiert danach nicht mehr.
+            Dadurch lassen sich Besuche verschiedener Tage <strong>auch von uns nicht</strong>
+            miteinander verknüpfen, und der Hash kann nicht zurückgerechnet werden.</li>
+        <li>Es entstehen keine geräteübergreifenden Profile und keine dauerhafte Wiedererkennung.</li>
+      </ul>
+      <p>
+        Wegen dieser Ausgestaltung ist nach unserer Einschätzung kein Personenbezug gegeben und
+        kein Zugriff auf Informationen in deinem Endgerät im Sinne von § 25 TDDDG erforderlich.
+      </p>
+      <p>
+        <span class="ph">Ergänze hier, auf welchem Server bzw. bei welchem Hoster die Messung
+        läuft – in der Regel ist das derselbe Webspace, auf dem auch die Website liegt.
+        Nenne außerdem die Aufbewahrungsdauer, die du in der Konfiguration eingestellt hast.</span>
+      </p>`,
+
     plausible: `<h3 id="rw-dienst">Eingesetzter Dienst: Plausible Analytics</h3>
       <p>
         Wir nutzen Plausible Analytics zur Reichweitenmessung. Plausible arbeitet
